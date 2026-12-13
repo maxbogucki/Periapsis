@@ -1,0 +1,5244 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Periapsis · Orbital Descent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #030713;
+      color: white;
+      overflow: hidden;
+      font-family: Helvetica, Arial, sans-serif;
+    }
+    canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    #glass {
+      touch-action: none;
+      user-select: none;
+    }
+    #menu {
+      position: absolute;
+      inset: 0;
+      padding: 5vh 5vw;
+      background:
+        linear-gradient(90deg, #020814c9, transparent 66%), linear-gradient(transparent 65%, #020811b5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    header,
+    footer,
+    .row,
+    button {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    header,
+    footer {
+      text-shadow: 0 1px 4px black;
+      justify-content: space-between;
+    }
+    small,
+    footer,
+    button,
+    .tag,
+    #help {
+      font:
+        bold clamp(10px, 1vw, 14px) 'SFMono-Regular',
+        Consolas,
+        monospace;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+    .tag {
+      color: #8ef2ec;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tag:before {
+      content: '';
+      width: 36px;
+      height: 2px;
+      background: currentColor;
+    }
+    h1 {
+      font-size: clamp(36px, 7.6vw, 155px);
+      letter-spacing: 0.035em;
+      margin: 1.4vh 0;
+      line-height: 1;
+      font-weight: 800;
+    }
+    p {
+      font-size: clamp(15px, 1.35vw, 24px);
+      max-width: 25em;
+      line-height: 1.55;
+      color: #e1edf6;
+      margin: 0 0 4vh;
+      text-shadow: 0 1px 6px #020718;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #b9e4fe77;
+      background: #071327a8;
+      color: white;
+      padding: 16px 22px;
+      border-radius: 4px;
+      justify-content: center;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: white;
+      filter: brightness(1.2);
+    }
+    #go {
+      background: #ff713e;
+      color: #140d0b;
+      border-color: #ff713e;
+      min-width: 210px;
+      justify-content: space-between;
+    }
+    #result {
+      display: block;
+      color: #ffcf82;
+      margin: -1.7vh 0 2vh;
+      line-height: 1.6;
+    }
+    #rewind {
+      color: #ffcf82;
+      border-color: #ffcf8255;
+    }
+    main .row {
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    @media (max-height: 610px) {
+      #menu {
+        padding-block: 3vh;
+        overflow-y: auto;
+        gap: 10px;
+      }
+      main h1 {
+        font-size: min(7vw, 13vh);
+      }
+      main p {
+        margin-bottom: 2.5vh;
+      }
+      main button {
+        padding: 12px 14px;
+      }
+    }
+    #science,
+    #undock,
+    #dispatch,
+    #weather,
+    #route,
+    #survey {
+      align-self: flex-start;
+      margin-bottom: 2.5vh;
+      border: none;
+      background: none;
+      padding: 6px 0;
+      color: #91fff5;
+      font-size: clamp(11px, 1vw, 15px);
+    }
+    #survey {
+      color: #ffcd81;
+    }
+    #survey[aria-pressed='true'] {
+      color: #97ffeb;
+    }
+    #choices {
+      gap: clamp(12px,2vw,25px);
+      width: fit-content;
+      max-width: 100%;
+      padding-inline: 10px;
+      background: #041327db;
+      border-left: 2px solid #fc935c;
+      margin-bottom: 2vh;
+    }
+    #choices button {
+      margin-bottom: 0;
+      padding-block: 9px;
+    }
+    #weather {color:#b3cfff}
+    #weather[aria-pressed='true'] {color:#ffad6c}
+    #weather:hover,
+    #route:hover,
+    #survey:hover {
+      text-decoration: underline;
+    }
+    #go span {
+      font-size: 20px;
+      line-height: 12px;
+    }
+    footer {
+      color: #c6d8e6;
+      font-weight: 400;
+    }
+    b {
+      color: #87fff0;
+    }
+    #help {
+      background: #071224f5;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(640px, 94vw);
+      padding: 30px;
+      border: 1px solid #85cfde66;
+      line-height: 2.15;
+      max-height: 96vh;
+      overflow: auto;
+    }
+    #help p {
+      font:
+        15px/1.5 Helvetica,
+        Arial,
+        sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
+      margin: 14px 0;
+    }
+    #help header {
+      border-bottom: 1px solid #7893af55;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    #back {
+      padding: 8px 15px;
+    }
+    #bindings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 28px;
+      letter-spacing: 0.05em;
+    }
+    #bindings span {
+      border-bottom: 1px solid #abccee20;
+    }
+    #help p:last-child {
+      margin-bottom: 0;
+    }
+    @media (max-width: 590px) {
+      #bindings {
+        grid-template-columns: 1fr;
+      }
+    }
+    #help b {
+      float: right;
+    }
+    #playback {
+      position: absolute;
+      bottom: 2.5vh;
+      left: 4vw;
+      right: 4vw;
+      background: #030d1ee8;
+      border: 1px solid #6c91b755;
+      padding: 12px 18px;
+      border-radius: 6px;
+    }
+    #playback.inside {
+      top: 2.5vh;
+      bottom: auto;
+      max-height: 40vh;
+      overflow: auto;
+    }
+    #playback .row {
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #playback button {
+      padding: 9px 13px;
+      font-size: 11px;
+    }
+    #playback .hit {
+      color: #8effee;
+    }
+    #playback .heat {
+      color: #ff8355;
+    }
+    #playback .skip {
+      color: #b1c2d9;
+    }
+    #playback #takeover {
+      background: #ff8355;
+      color: #09121c;
+      margin-left: auto;
+    }
+    #playback button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    #telemetry {
+      margin-left: auto;
+      color: #b9d7ea;
+    }
+    #scrub {
+      width: 100%;
+      accent-color: #8effee;
+      cursor: ew-resize;
+      margin: 9px 0;
+    }
+    #retries:has(button:not([hidden])) {
+      margin-top: 10px;
+    }
+    #watch {
+      color: #8effee;
+    }
+    #clock {
+      font-variant-numeric: tabular-nums;
+    }
+    #moments {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    #moments button {
+      padding: 6px 10px;
+      letter-spacing: 0.06em;
+      border-color: #568ba655;
+    }
+    @media (max-width: 925px) {
+      #playback #telemetry {
+        display: none;
+      }
+      #playback button {
+        padding: 7px 9px;
+      }
+      #playback .row {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 660px) {
+      .row {
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 14px 10px;
+      }
+      #go {
+        min-width: 154px;
+      }
+      header small:last-child,
+      footer span:last-child {
+        display: none;
+      }
+      main {
+        margin-bottom: 33vh;
+      }
+      h1 {
+        font-size: 13vw;
+      }
+      p {
+        max-width: 90vw;
+      }
+    }
+    #school {
+      background: #061327f7;
+      color: white;
+      border: 1px solid #80e5da88;
+      width: min(720px, 96vw);
+      padding: clamp(16px, 3vw, 34px);
+    }
+    #school::backdrop {
+      background: #020818a8;
+      backdrop-filter: blur(7px);
+    }
+    #school p {
+      max-width: 100%;
+      margin: 18px 0;
+      font-size: 16px;
+    }
+    #courses {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0 20px;
+    }
+    #courses button {
+      background: linear-gradient(125deg, #492d29, #152338);
+      display: grid;
+      justify-content: stretch;
+      gap: 10px;
+      text-align: left;
+      padding: 18px;
+      align-content: start;
+    }
+    #courses button:nth-child(n + 3) {
+      background: linear-gradient(125deg, #113f4d, #191e46);
+    }
+    #courses small {
+      color: #ffca85;
+    }
+    #courses button:nth-child(n + 3) small {
+      color: #91fff5;
+    }
+    #courses button strong {
+      font: 700 21px Helvetica;
+      text-transform: none;
+      letter-spacing: 0;
+      white-space: pre;
+    }
+    #courses button span {
+      font: 14px/1.45 Helvetica;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #e1ecf5;
+    }
+    #courses button:nth-child(n+5) {
+      background:linear-gradient(125deg,#1f4661,#201e42 85%);
+      border-color:#96e9ff99;
+    }
+    #courses button:nth-child(n+5) small {color:#b1dcff}
+    #school {max-height:94vh;overflow:auto}
+    #menu:has(#weatherChart:not([hidden])) {overflow:auto;gap:12px;padding-block:3vh}
+    #weatherChart {background:#031322f2;border-left:2px solid #80f7e6;width:min(540px,90vw);padding:10px 12px;margin:0 0 12px}
+    #weatherChart div {display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #weatherChart small {font-size:10px;letter-spacing:.06em;color:#91ffec}
+    #weatherChart #weatherDelta {color:#ffdc9e}
+    #weatherTrace {cursor:crosshair;position:static;display:block;width:100%;height:auto;margin-top:6px}
+    #weatherChart .trackKey {display:block;color:#bfd4ea;font-size:10px;margin-top:6px;letter-spacing:0}
+    #reviewWeather {padding:6px 8px;font-size:10px;letter-spacing:.04em}
+    @media(max-height:730px) {
+      #school {padding:16px 20px}
+      #courses button {gap:6px;padding:12px}
+      #school p {margin:10px 0;font-size:14px}
+      #menu:has(#weatherChart:not([hidden])) h1 {font-size:clamp(32px,8vh,58px)}
+      #menu:has(#weatherChart:not([hidden])) main p {margin-bottom:2vh;max-width:40em}
+      #menu:has(#weatherChart:not([hidden])) main button:not(#reviewWeather) {padding:10px}
+    }
+    @media (max-height:495px) and (min-width:680px) {
+      #menu:has(#weatherChart:not([hidden])) {padding:10px 3vw;gap:6px}
+      #menu:has(#weatherChart:not([hidden])) header {height:28px}
+      #menu:has(#weatherChart:not([hidden])) main {display:grid;grid-template-columns:36% 62%;column-gap:2%;align-items:start}
+      #menu:has(#weatherChart:not([hidden])) main > :is(.tag,h1,p,small){grid-column:1}
+      #menu:has(#weatherChart:not([hidden])) main p {font-size:13px;line-height:1.35;margin-bottom:8px}
+      #menu:has(#weatherChart:not([hidden])) #result {margin:0 0 8px}
+      #menu:has(#weatherChart:not([hidden])) .row {grid-column:1/-1;gap:6px}
+      #menu:has(#weatherChart:not([hidden])) #choices button {margin-bottom:2px}
+      #weatherChart {grid-column:2;grid-row:1/5;width:100%;padding:8px;margin-bottom:8px}
+      #weatherChart small {letter-spacing:0;font-size:9px}
+      #weatherChart .trackKey {font-size:9px}
+      #reviewWeather {font-size:9px;padding:5px}
+      #menu:has(#weatherChart:not([hidden])) footer {font-size:9px}
+    }
+    #practiceChart {
+      background: #041122df;
+      border-left: 2px solid #86fff0;
+      padding: 12px;
+      width: min(490px, 90vw);
+      margin-bottom: 16px;
+    }
+    #practiceChart div {
+      display: flex;
+      justify-content: space-between;
+      color: #86fff0;
+    }
+    #practiceChart small {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+    #compare {
+      color: #ffbd70;
+    }
+    #trace {
+      display: block;
+      position: static;
+      width: 100%;
+      height: auto;
+    }
+    @media (max-height: 560px) {
+      #school {
+        padding: 16px;
+      }
+      #school p {
+        margin: 10px 0;
+      }
+      #courses button {
+        padding: 14px;
+        gap: 7px;
+      }
+      #courses {
+        margin: 12px 0;
+      }
+    }
+    @media (max-width: 550px) {
+      #courses {
+        grid-template-columns: 1fr;
+      }
+    }
+    #grid {width:min(320px,60vw);height:10px;margin:0 0 2vh;background:linear-gradient(90deg,#89ffee var(--supply),#34465f var(--supply));mask:repeating-linear-gradient(90deg,black 0 calc(100% / 12 - 3px),transparent calc(100% / 12 - 3px) calc(100% / 12))}
+    #menu:has(#grid:not([hidden])) {background:linear-gradient(90deg,#020b1af2,transparent 72%),linear-gradient(transparent 50%,#051324cf);overflow:auto}
+    @media (max-height:495px) and (min-width:680px) {
+      #menu:has(#grid:not([hidden])) #weatherChart {grid-row:1/6}
+      #menu:has(#weatherChart:not([hidden])) #grid {grid-column:1;width:96%;margin:0 0 8px}
+      #menu:has(#weatherChart:not([hidden])) #grid:not([hidden]) + #result {font-size:10px;letter-spacing:0}
+    }
+    #retryDispatch {color:#9dfbe6}
+    #science {color:#dcb0ff}
+    @media (max-height:495px) and (min-width:680px) {
+      #menu {padding:10px 3vw;gap:6px}
+      #menu header {height:28px}
+      #menu main p {max-width:43em;margin-bottom:10px;font-size:14px}
+      #menu #result {margin:0 0 8px}
+      #menu #choices {display:grid;grid-template-columns:repeat(3,auto);gap:0 18px;margin-bottom:8px}
+      #menu #choices button {padding:6px 0;margin:0;justify-content:flex-start}
+      #menu:has(#weatherChart:not([hidden])) main #choices button {padding:4px 0}
+      #menu main button {padding:9px 12px}
+      #menu footer {font-size:9px}
+    }
+    #undock {color:#fff}
+    #dispatch {color:#ffab85}
+    #manifest {width:min(710px,95vw); max-height:94vh; padding:clamp(16px,3vw,32px); color:white; border:1px solid #8bdbe699;background:radial-gradient(ellipse at 100% 0%,#1e4155,#09152b 68%)}
+    #manifest::backdrop {background:#010716bd;backdrop-filter:blur(7px)}
+    #manifest h2 {font-size:clamp(22px,4vw,38px);margin:12px 0 6px}
+    #manifest p {max-width:none;margin:10px 0;font-size:15px}
+    #manifest header button {padding:9px}
+    #manifest section {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+    #manifest section button {display:grid;gap:9px;text-align:left;justify-content:stretch;white-space:normal;background:linear-gradient(130deg,#154753,#0a253a);padding:16px}
+    #manifest section #isle {background:linear-gradient(130deg,#593733,#241c30);color:#ffca94}
+    #manifest #bay {color:#8affed}
+    #manifest strong {font:700 21px Helvetica;letter-spacing:0;text-transform:none}
+    #manifest section span {font:14px/1.4 Helvetica;color:white;letter-spacing:0;text-transform:none}
+    #conditions {color:#9dfbe6}
+    @media(max-height:460px){#manifest section{margin:8px 0}#manifest p{font-size:13px}#manifest section button{padding:10px;gap:5px}#manifest h2{font-size:22px}}
+    @media(max-width:530px){#manifest section{grid-template-columns:1fr}}
+  </style>
+  <canvas id="world"></canvas
+  ><canvas id="glass"></canvas>
+  <section id="menu">
+    <header>
+      <div class="row">
+        <svg width="47" height="40" viewBox="0 0 47 40" fill="none" stroke="white" stroke-width="2">
+          <circle cx="23" cy="20" r="15" />
+          <ellipse cx="23" cy="20" rx="24" ry="6" transform="rotate(-34 23 20)" />
+          <circle cx="35" cy="7" r="3" fill="#ff713e" stroke="none" /></svg
+        ><small>Meridian Aerospace</small>
+      </div>
+      <small id="record">FLT 07 &nbsp; / &nbsp; CIVIL TRANSPORT</small>
+    </header>
+    <main>
+      <div class="tag" id="tag">01 &nbsp; / &nbsp; Orbital descent</div>
+      <h1 id="title">PERIAPSIS</h1>
+      <p id="desc">Undock from Meridian Station. Ride the atmosphere to the runway at Pelago Bay.</p>
+      <div id="grid" role="img" hidden></div>
+      <small id="result" hidden></small>
+      <div id="practiceChart" hidden>
+        <div><small>Flight path · Center ±105 m</small><small id="compare"></small></div>
+        <canvas
+          id="trace"
+          width="900"
+          height="142"
+          aria-label="Lateral position from start to finish. Left is up, right is down."
+        ></canvas>
+      </div>
+      <div id="weatherChart" hidden>
+        <div><small id="trackTitle"></small><small id="weatherDelta"></small><button id="reviewWeather" title="Review the approach before entering rain · T takes over unranked">Review entry ↗</button></div>
+        <canvas id="weatherTrace" title="Click to review this point · T to take over unranked" width="1000" height="198" aria-label="Path across the front. Left is up. Orange dot marks peak rain. Mint dot marks the end."></canvas>
+        <small id="trackKey" class="trackKey">Orange dot · Peak rain &nbsp; / &nbsp; Select track to review · T to take over</small>
+      </div>
+      <div class="row" id="choices">
+        <button id="undock" title="Unranked · WASD slide · Shift thrust · Space brake">O · Undock ↗</button>
+        <button id="science" title="Unranked · Clear three gates, match capsule drift and land at or below 68% peak heat">K · Retrieve ARC-3 ↗</button>
+        <button id="dispatch">U · Relief flight ↗</button>
+        <button id="route">⇄ &nbsp; Dawn &nbsp; / &nbsp; Calm winds</button>
+        <button id="weather" aria-pressed="false">Y · Squall off</button>
+        <button id="survey" aria-pressed="false">G · Survey +1,300</button>
+      </div>
+      <div class="row">
+        <button id="go">Launch flight <span>↗</span></button><button id="guide">Controls</button
+        ><button id="practice">Landing drill</button><button id="training">L · Trainer</button>
+      </div>
+      <div class="row" id="retries">
+        <button id="retryDispatch" hidden>U · Dispatch</button><button id="watch" hidden>V · Replay</button>
+        <button id="rewind" hidden>T · Rewind</button><button id="otherField" hidden title="Rewind to ring 4 and replace the rest of this recording">Try Kestrel · Unranked</button><button id="retryGate" hidden>J · Retry ring</button>
+      </div>
+    </main>
+    <footer>
+      <span><b>●</b> &nbsp; <span id="status">DOCKED &nbsp; / &nbsp; 96 KM</span></span
+      ><span id="tip">C &nbsp; Camera &nbsp; &nbsp; M &nbsp; Sound &nbsp; &nbsp; Esc &nbsp; Pause</span>
+    </footer>
+  </section>
+  <dialog id="manifest" aria-labelledby="dispatchTitle">
+    <header><span class="tag">Meridian / Relief</span><button id="cancelDispatch">Esc · Back</button></header>
+    <h2 id="dispatchTitle">Restore the coastal grid</h2>
+    <small id="conditions"></small>
+    <p>Deliver 12 power cells. A short Shift boost saves time. Exceed 74% heat or arrive late and you lose one cell immediately, then another per 4% or 4 seconds. Space brakes and cools the shield.</p>
+    <section>
+      <button id="bay"><small>01 / Mainland ↗</small><strong>Pelago Bay</strong><span>Power 48 shelters · Wide runway</span><b>428 s · Sink ≤ 3.2 m/s</b></button>
+      <button id="isle"><small>02 / Offshore ↗</small><strong>Kestrel Atoll</strong><span>Power 72 homes · Narrow runway</span><b>395 s · Sink ≤ 2.5 m/s</b></button>
+    </section>
+    <p>Follow Pelago guidance until the fork. Press I there to change fields. Hold S below 16 m to flare. A harder touchdown breaks the entire rack.</p>
+  </dialog>
+  <dialog id="school" aria-labelledby="schoolTitle">
+    <header>
+      <span class="tag" id="schoolTitle">Approach trainer</span><button id="leaveSchool">Esc · Back</button>
+    </header>
+    <p>
+      Lessons 1–4 start at 280 m. Land within 35 m of center and 350 m of the mark at 3 m/s sink or less. In storms 5–6, land with at most 4 seconds of rain exposure.
+    </p>
+    <div id="courses"></div>
+    <small>1–6 to fly · R to repeat · Unranked · Session only</small>
+  </dialog>
+  <section id="playback" aria-label="Flight replay" hidden>
+    <div class="row">
+      <small>Flight recorder</small>
+      <div id="moments"></div>
+      <small id="telemetry"></small>
+    </div>
+    <input id="scrub" type="range" step="0.01" min="0" aria-label="Seek flight" />
+    <div class="row">
+      <button id="toggleReplay">Pause</button><button id="replaySpeed">4×</button> <small id="clock"></small
+      ><button id="takeover">T · Take over unranked</button><button id="endReplay">Esc · Exit</button>
+    </div>
+  </section>
+  <aside id="help" role="dialog" aria-modal="true" aria-labelledby="manual" hidden>
+    <header><span id="manual">Flight manual</span><button id="back">Esc · Back</button></header>
+    <div id="bindings">
+      <span>Pitch down / up <b>W / S</b></span
+      ><span>Bank left / right <b>A / D</b></span> <span>Yaw left / right <b>Q / E</b></span
+      ><span>Brake / boost <b>Space / Shift</b></span> <span>Camera / sound <b>C / M</b></span
+      ><span>Retry / pause <b>R / Esc</b></span> <span>Landing drill <b>P</b></span
+      ><span>Full flight <b>F</b></span> <span>Change route at menu <b>N</b></span
+      ><span>Track survey rings <b>G</b></span> <span>Rewind · unranked <b>T</b></span
+      ><span>Switch ring at fork <b>B</b></span
+      ><span>Visual navigation <b>H</b></span
+      ><span>Replay after flight <b>V</b></span
+      ><span>Retry missed ring <b>J</b></span><span>Divert / return <b>I</b></span><span>Squall at menu <b>Y</b></span><span>Storm practice <b>5 / 6</b></span>
+    </div>
+    <p>
+      Y adds a rain front on full flights. The mint band shows the gap. The triangle shows your position across it. Orange rain adds sink and gusts. Land with at most four seconds of full-strength exposure for +180. Light rain counts proportionally. COAST predicts total exposure if you release the controls now.
+    </p><p>
+      After ring 4, press I or tap the Kestrel panel to trade Beacon for a shorter approach and +250 on landing. Selection locks 13 km from Pelago. Kestrel allows ±65 m across and ±900 m along the strip.
+    </p><p>
+      In cockpit view, drag the windshield or stick. Pull down to raise the nose. Switch yaw and bank with
+      X. Hold the brake or boost lever to use it. Release to center the stick.
+    </p>
+    <p>
+      Tap the controls, then coast. H hides forecasts and steering. Match track to bearing and keep glide
+      near zero. Positive glide means high.
+    </p>
+    <p>
+      Press G to chase the gold rings. Get the dot inside each ring, then fly through. At rings 2 and 4, B
+      swaps the solid target for a tighter +150 detour. Dive on Dawn or turn wide on Aurora. Land to keep
+      the points. G exits.
+    </p>
+    <p>
+      Brake early to cool down. Save boost for low speed. At Pelago land within 105 m of center and 1,600 m of the
+      mark at 70–175 m/s. Keep wings level and heading within 8°. Hold S at 15 m to slow your descent below
+      6 m/s.
+    </p>
+    <p>
+      J rewinds to the previous crossing and replaces the rest of the flight, unranked. T rewinds 30 flight
+      seconds. Rewinds, replay takeovers and the daylight drill are unranked. R starts fresh.
+    </p>
+  </aside>
+  <script>
+// Compressed corridor. Distance and altitude in metres, time in seconds.
+const Flight = (() => {
+  const sampleLimit = 68
+  const dt = 1 / 60,
+    clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  const slope = (h) => 0.048 + 0.15 * (1 - Math.exp(-h / 8000))
+  // Closed-form integral of horizontal distance left on a trimmed descent.
+  const route = (h) => (h + 8000 * Math.log(slope(h) / 0.048)) / 0.198
+  const start = (night = false, front = false) => ({
+    front,
+    rain: 0,
+    wetTime: 0,
+    night,
+    wind: 0,
+    h: 96000,
+    v: 7300,
+    x: -3200,
+    island: false,
+    range: route(96000) + 4500,
+    time: 0,
+    stickX: 0,
+    stickY: 0,
+    rollInput: 0,
+    thrust: false,
+    pitch: 0,
+    bank: 0,
+    heading: 0,
+    heat: 0,
+    peak: 0,
+    fuel: 100,
+    sink: 0,
+    brake: 0,
+    outcome: '',
+    score: 0,
+    survey: [],
+    tracking: false,
+    detour: false,
+    bonus: 0,
+    chain: 0,
+    drill: false,
+  })
+  function crosswind(h) {
+    return 26 * Math.sin(h / 3200) * Math.exp(-h / 22000) + 6 * Math.exp(-h / 900)
+  }
+  function drill() {
+    return { ...start(), drill: true, h: 540, v: 137, range: route(540) + 610, x: 305, time: 340, fuel: 35 }
+  }
+  // Wind depends on altitude rather than wall time. Forecast, rewind and
+  // repeated approaches all encounter the same layers.
+  const lessons = [
+    {
+      name: 'Still water',
+      night: false,
+      x: 155,
+      short: 220,
+      v: 127,
+      brief: 'Calm air. Settle on the centerline, then flare at 15 m.',
+      wind: () => 0,
+    },
+    {
+      name: 'Sea breeze',
+      night: false,
+      x: -205,
+      short: -510,
+      v: 145,
+      brief: 'Wind pushes left at 9 m/s. Turn right and shorten a long glide.',
+      wind: () => -9,
+    },
+    {
+      name: 'Channel',
+      night: true,
+      x: 230,
+      short: 730,
+      v: 120,
+      brief: 'A 14 m/s gust pushes right near 130 m. Save boost for final.',
+      wind: (h) => 6 + 8 * Math.exp(-(((h - 130) / 50) ** 2)),
+    },
+    {
+      name: 'Switchback',
+      reversal: true,
+      night: true,
+      x: -245,
+      short: -770,
+      v: 156,
+      brief: 'Wind flips from left to right at 95 m. Unwind the turn before the flare.',
+      wind: (h) => -11 * Math.tanh((h - 95) / 24),
+    },
+  ]
+  const courses = [
+    ...lessons,
+    {
+      name: 'Reef passage',
+      night: false,
+      front: true,
+      h: 700,
+      v: 150,
+      x: 640,
+      brief: 'Turn left into the break. Land on Kestrel’s amber strip.',
+    },
+    {
+      name: 'Polar passage',
+      night: true,
+      front: true,
+      h: 870,
+      v: 158,
+      x: -760,
+      brief: 'Correct right, then counter the crosswind into Pelago.',
+    },
+  ]
+  function training(id) {
+    const l = courses[id]
+    if (l.front) {
+      const island = !l.night
+      return {
+        ...start(l.night, true),
+        drill: true,
+        lesson: id,
+        island,
+        h: l.h,
+        v: l.v,
+        range: 16000,
+        x: (island ? kestrel.x : 0) + l.x,
+        time: 320,
+        fuel: 26,
+        wind: l.night ? crosswind(l.h) : 0,
+      }
+    }
+    const h = 280
+    return {
+      ...start(l.night),
+      drill: true,
+      lesson: id,
+      h,
+      v: l.v,
+      range: route(h) + l.short,
+      x: l.x,
+      time: 380,
+      fuel: 22,
+      wind: l.wind(h),
+    }
+  }
+  // Weather is fixed in world coordinates. Changing destinations never
+  // moves the gap or changes the air around the shuttle.
+  const squall = Object.freeze({ near: 5400, far: 11800, clear: 400, edge: 1320 })
+  const gapX = (s) => (s.night ? 0 : kestrel.x)
+  function intensity(s, x = s.x, range = s.range) {
+    if (!s.front || range >= squall.far || range <= squall.near) return 0
+    const smooth = (t) => {
+      t = clamp(t, 0, 1)
+      return t * t * (3 - 2 * t)
+    }
+    const depth = Math.min(squall.far - range, range - squall.near)
+    return (
+      smooth(depth / 1250) * smooth((Math.abs(x - gapX(s)) - squall.clear) / (squall.edge - squall.clear))
+    )
+  }
+  function gust(s, rain) {
+    return rain * (s.night ? -1 : 1) * (8 + 13 * Math.sin((s.range - 5500) / 685))
+  }
+  function windAt(s, h) {
+    return s.lesson != null && !s.front
+      ? lessons[s.lesson].wind(h)
+      : (s.night ? crosswind(h) : 0) + (s.front ? gust(s, intensity(s)) : 0)
+  }
+  const yawRate = (h) => 0.009 + 0.06 * Math.exp(-h / 9600)
+  function advance(s, k, dt) {
+    const approach = (a, b, t) => a + ((b - a) * dt) / t
+    s.time += dt
+    s.pitch = approach(s.pitch, k.pitch || 0, 0.55)
+    s.bank = approach(s.bank, (k.bank || 0) * 1.05, 0.64)
+    s.brake = approach(s.brake, k.brake ? 1 : 0, 0.32)
+    const air = Math.exp(-s.h / 9600)
+    const thrust = k.boost && s.fuel > 0
+    // Extra mass lowers acceleration and raises the ballistic coefficient.
+    // advance() is shared with the neutral-stick forecast.
+    const mass = s.latched ? 1.075 : 1
+    const fuelUse = thrust ? dt * 5 * mass : 0
+    // Fuel doubles as a heat sink during loaded entry. Charge only for
+    // coolant actually available after thrust, including the final fraction.
+    const cooling = s.latched && k.cool && s.heat > 1 ? clamp((s.fuel - fuelUse) / (dt * 3), 0, 1) : 0
+    if (s.latched) s.cooling = cooling > 0
+    s.fuel = Math.max(0, s.fuel - fuelUse - dt * 3 * cooling)
+    const drag =
+      (0.0000014 + 0.000052 * air) * (1 + s.brake * 1.45 + 0.5 * Math.abs(s.bank) + 0.38 * s.pitch)
+    s.v = Math.max(
+      45,
+      s.v + dt * (slope(s.h) * 9 + (thrust ? 18 + 100 * (1 - air) : 0) / mass - (drag * s.v * s.v) / mass),
+    )
+    s.heading = clamp(
+      s.heading + dt * (Math.sin(s.bank) * (0.023 + air * 0.12) + (k.yaw || 0) * yawRate(s.h)),
+      -0.65,
+      0.65,
+    )
+    const stall = clamp((110 - s.v) / 55, 0, 1)
+    s.sink = s.v * slope(s.h) * (1 - s.pitch * (0.56 + 0.16 * air) + 0.45 * s.bank * s.bank) + stall * 18
+    if (s.front) {
+      s.rain = intensity(s)
+      s.wetTime += dt * s.rain
+      s.sink += s.rain * (1.75 + 0.6 * Math.sin(s.range / 390))
+    }
+    s.h = Math.max(0, s.h - dt * s.sink)
+    s.range -= dt * s.v * Math.cos(s.heading)
+    // Integrate forward first, then sample the wind before lateral drift.
+    s.wind = windAt(s, s.h)
+    s.x += dt * (s.v * Math.sin(s.heading) + s.wind)
+    // Deployed panels take some of the heat load off the main shield.
+    const flux = Math.sqrt(air) * (s.v / 3500) ** 3
+    s.heat = Math.max(
+      0,
+      s.heat + dt * (flux * 12 * (1 - 0.5 * s.brake) - 1.5 - s.heat * 0.024 - cooling * 3.5),
+    )
+    s.peak = Math.max(s.peak, s.heat)
+  }
+
+  // The gate plane is fixed in the world. Crossing is interpolated even on the
+  // fastest part of the flight. Credit is provisional until a safe touchdown.
+  const course = [
+    { name: 'Cirrus', h: 54000, range: route(54000) - 7200, x: 7400, radius: 2200 },
+    { name: 'Ember', h: 21800, range: route(21800) + 8200, x: -6900, radius: 1700 },
+    { name: 'Reef', h: 4100, range: route(4100) - 3900, x: 2900, radius: 675 },
+    { name: 'Tide', h: 1300, range: route(1300) + 2350, x: -1700, radius: 390 },
+    { name: 'Beacon', h: 365, range: route(365) - 600, x: 610, radius: 160 },
+  ]
+  // Both apertures occupy the same range plane. Switching never changes
+  // crossing time or allows the same station to be sampled twice.
+  function fork(s) {
+    const i = s.survey.length
+    if (s.drill || (i !== 1 && i !== 3)) return null
+    const g = course[i]
+    const outer = s.night
+      ? { name: i === 1 ? 'Halo' : 'Gale', x: i === 1 ? 11800 : 4150 }
+      : { name: i === 1 ? 'Cinder' : 'Foam', h: i === 1 ? 17300 : 620 }
+    return { ...g, ...outer, radius: g.radius * 0.66, extra: 150 }
+  }
+  // Both fields stay in the same world frame, even on a last-second switch.
+  const pelago = Object.freeze({ name: 'PELAGO', x: 0, range: 0, width: 105, length: 1600 })
+  const kestrel = Object.freeze({ name: 'KESTREL', x: -1450, range: 3200, width: 65, length: 900 })
+  const site = (s) => (s.island ? kestrel : pelago)
+  const lockRange = 13000
+  const canDivert = (s) => !s.drill && !s.outcome && s.survey.length === 4 && s.range > lockRange
+  function divert(s) {
+    if (!canDivert(s)) return false
+    s.island = !s.island
+    return true
+  }
+  function nextGate(s) {
+    if (s.island) return null
+    if (s.drill) return null
+    const g = course[s.survey.length]
+    if (!g) return null
+    if (s.detour) return fork(s) || standardGate(s)
+    return standardGate(s)
+  }
+  function standardGate(s) {
+    const g = course[s.survey.length]
+    return s.night ? { ...g, x: -g.x } : g
+  }
+  function alternate(s) {
+    if (!s.tracking || !fork(s)) return null
+    return s.detour ? standardGate(s) : fork(s)
+  }
+  // A static range comparison, independent of the forecast and control inputs.
+  function geometry(s) {
+    const gate = s.tracking ? nextGate(s) : null
+    const ahead = s.range - (gate?.range ?? site(s).range)
+    const lateral = s.x - (gate?.x ?? site(s).x)
+    const short = ahead + route(gate?.h || 0) - route(s.h)
+    return { gate, ahead, lateral, short }
+  }
+  function step(s, k = {}) {
+    if (s.outcome) return
+    const before = s.range,
+      x = s.x,
+      h = s.h
+    s.stickX = k.yaw || 0
+    s.stickY = k.pitch || 0
+    s.rollInput = k.bank || 0
+    s.thrust = !!k.boost && s.fuel > 0
+    advance(s, k, dt)
+    const gate = nextGate(s)
+    if (gate && before >= gate.range && s.range <= gate.range) {
+      const f = (before - gate.range) / (before - s.range)
+      const miss = Math.hypot(x + f * (s.x - x) - gate.x, h + f * (s.h - h) - gate.h)
+      const hit = s.tracking && miss <= gate.radius
+      const points = hit ? 100 + s.chain * 50 + (gate.extra || 0) : 0
+      s.survey.push({ name: gate.name, miss, points, detour: s.detour, time: s.time, tracked: s.tracking })
+      s.detour = false
+      s.bonus += points
+      s.chain = hit ? s.chain + 1 : 0
+      // A dispatch reserves a field until the normal diversion window opens.
+      if (s.relief === 'isle' && s.survey.length === 4) divert(s)
+      if (!nextGate(s)) s.tracking = false
+    }
+    if (s.heat >= 100) s.outcome = 'Heat shield lost'
+    else if (s.range < site(s).range - site(s).length) s.outcome = 'Overshot the strip'
+    else if (s.h <= 0) {
+      if (s.range > site(s).range + site(s).length) s.outcome = 'Short of the strip'
+      else if (Math.abs(s.x - site(s).x) > site(s).width) s.outcome = 'Off the runway'
+      else if (s.sink > 6 || s.v > 175 || s.v < 70 || Math.abs(s.bank) > 0.23 || Math.abs(s.heading) > 0.14)
+        s.outcome = 'Hard landing'
+      else {
+        s.outcome = 'Touchdown'
+        s.score = Math.round(deductions(s).reduce((points, item) => points - item.loss, 1000))
+      }
+    }
+  }
+  // Roll a separate neutral-stick trajectory forward. Short steps resolve the
+  // initial control release; longer steps make the far approach cheap to sample.
+  function predict(s, gate = null, planFlare = false, stretch = false) {
+    const sim = { ...s },
+      goal = gate ? gate.range : -Infinity,
+      neutral = stretch ? { pitch: 1 } : {}
+    let peak = s.heat
+    for (let i = 0; i < 15000 && sim.h > 0 && sim.range > goal; i++) {
+      const x = sim.x,
+        h = sim.h,
+        range = sim.range
+      const seconds = i < 90 || h < 25 ? dt : 0.1
+      advance(sim, planFlare && sim.h < 15 ? { pitch: 1 } : neutral, seconds)
+      peak = Math.max(peak, sim.heat)
+      if (sim.range <= goal) {
+        const f = (range - goal) / (range - sim.range)
+        sim.x = x + f * (sim.x - x)
+        sim.h = h + f * (sim.h - h)
+        sim.range = goal
+        sim.time -= seconds * (1 - f)
+      } else if (!sim.h) {
+        const overrun = seconds - h / sim.sink
+        sim.range += overrun * sim.v * Math.cos(sim.heading)
+        sim.x -= overrun * (sim.v * Math.sin(sim.heading) + sim.wind)
+        sim.time -= overrun
+      }
+    }
+    return {
+      lateral: sim.x - (gate?.x ?? site(s).x),
+      short: gate ? sim.range - goal + route(gate.h) - route(sim.h) : sim.range - site(s).range,
+      vertical: sim.h - (gate?.h || 0),
+      wetTime: sim.wetTime,
+      speed: sim.v,
+      sink: sim.sink,
+      peak,
+      seconds: sim.time - s.time,
+    }
+  }
+  // Only one objective drives the steering cues at a time. The runway
+  // forecast stays live so banking for the survey never hides an energy loss.
+  function director(s) {
+    const gate = s.tracking ? nextGate(s) : null
+    const landing = predict(s, null, true)
+    const target = gate ? predict(s, gate) : landing
+    // A tap must not sail through the entire guidance band. Allow settling
+    // room proportional to the distance ahead and the current turn rate.
+    const ahead = Math.max(0, s.range - (gate?.range ?? site(s).range))
+    const lateralTolerance = Math.max(
+      gate ? gate.radius * 0.4 : 20,
+      ahead * yawRate(s.h) * (s.lesson == null || s.front ? 0.62 : 0.34),
+    )
+    const pitchTolerance = Math.max(gate ? (gate.radius * 0.4) / slope(gate.h) : 150, s.v * 0.43)
+    // Start lining up before the runway. A perfect intercept at a steep
+    // crossing angle is still an unsafe landing, especially with a crosswind.
+    // Delay alignment in reversing wind so the first turn does not chase the surface layer.
+    const lead = gate ? 0 : clamp(ahead - 500, 0, 2000) * (lessons[s.lesson]?.reversal ? 0.22 : 0.65)
+    const drift = s.lesson == null || s.front ? s.wind / s.v : windAt(s, 0) / landing.speed
+    const correction = target.lateral - lead * (Math.sin(s.heading) + drift)
+    let yaw = Math.abs(correction) > lateralTolerance ? -Math.sign(correction) : 0
+    // In a passage lesson, intercept the dry lane first. Waiting to
+    // align with the distant runway lets the craft drift through rain.
+    if (s.front && s.drill && s.range > squall.near) {
+      const cross = s.x - gapX(s)
+      const look = clamp(s.range - squall.near, 2200, 3800)
+      const track = Math.atan2(s.v * Math.sin(s.heading) + s.wind, s.v * Math.cos(s.heading))
+      const error = Math.atan2(-cross, look) - track
+      if (Math.abs(cross) > 180) yaw = Math.abs(error) > 0.018 ? Math.sign(error) : 0
+    }
+    // In the short exercises, a gust can push the projected intercept out
+    // while another turn into wind would violate the landing heading limit.
+    // Allow intercept turns early, then reserve room for a human-scale tap.
+    if (s.lesson != null && !s.front) {
+      const limit = 0.084 + clamp((s.h - 110) / 90, 0, 1) * 0.18
+      if (yaw * s.heading >= limit) yaw = 0
+      if (s.h < 105 && Math.abs(s.heading) > 0.124) yaw = -Math.sign(s.heading)
+    }
+    const pitch = Math.abs(target.short) > pitchTolerance ? Math.sign(target.short) : 0
+    const heatRisk =
+      landing.peak > (s.latched && s.peak <= sampleLimit ? sampleLimit - 1 : 90) &&
+      landing.peak > s.heat + 1
+    const slow = landing.speed < 105 && s.h < 9000
+    const fast = landing.speed > 164 && s.h < 9000
+    let warning = ''
+    if (s.h < 16) {
+      const align =
+        Math.abs(s.bank) > 0.18
+          ? '  +  LEVEL WINGS'
+          : Math.abs(s.heading) > 0.13
+            ? s.heading > 0
+              ? '  +  Q LEFT'
+              : '  +  E RIGHT'
+            : ''
+      warning = 'FLARE  ·  HOLD S' + align
+    } else if (heatRisk)
+      warning =
+        s.latched && s.peak <= sampleLimit && s.fuel > 0
+          ? 'HEAT  ·  SPACE BRAKE OR Z COOL'
+          : 'HEAT RISING  ·  SPACE TO BRAKE'
+    else if (fast) warning = 'TOO FAST  ·  SPACE TO BRAKE'
+    else if (slow && s.brake > 0.1) warning = 'LOW ENERGY  ·  RELEASE BRAKE'
+    else if (slow && s.fuel > 0) warning = 'LOW ENERGY  ·  TAP SHIFT'
+    else if (s.h < 120 && Math.abs(s.bank) > 0.18) warning = 'LEVEL WINGS  ·  RELEASE BANK'
+    else if (s.h < 95 && Math.abs(s.heading) > 0.13)
+      warning = s.heading > 0 ? 'ALIGN LEFT  ·  Q' : 'ALIGN RIGHT  ·  E'
+    // Both candidates share a plane, so the existing crossing projection
+    // can also tell us if the other aperture would rescue a missed streak.
+    const other = alternate(s)
+    const rescue =
+      other &&
+      Math.hypot(target.lateral, target.vertical) > gate.radius &&
+      Math.hypot(target.lateral + gate.x - other.x, target.vertical + gate.h - other.h) <= other.radius
+    // Compare against a sustained pull with controls otherwise released.
+    // This is a glide estimate, not a promise of alignment or safe speed.
+    const pullRange =
+      canDivert(s) && landing.short + site(s).range > pelago.length
+        ? predict(s, null, false, true).short + site(s).range
+        : null
+    return { gate, landing, target, yaw, pitch, warning, rescue, pullRange }
+  }
+
+  function deductions(s) {
+    return [
+      {
+        loss: (250 * Math.abs(s.x - site(s).x)) / site(s).width,
+        label: 'Centerline',
+        tip: 'Fine-tune with Q / E',
+      },
+      {
+        loss: (250 * Math.abs(s.range - site(s).range)) / site(s).length,
+        label: 'Target',
+        tip: s.range - site(s).range > 0 ? 'Pull up earlier' : 'Shorten the glide',
+      },
+      {
+        loss: (200 * s.sink) / 6,
+        label: 'Sink rate',
+        tip: s.v < 107 ? 'Save boost for final' : 'Ease into the flare',
+      },
+      { loss: (100 * Math.abs(s.heading)) / 0.14, label: 'Heading', tip: 'Align before the flare' },
+      { loss: (100 * s.peak) / 100, label: 'Peak heat', tip: 'Try a short early brake' },
+    ]
+  }
+  function nextTry(s) {
+    const main = deductions(s).reduce((a, b) => (a.loss > b.loss ? a : b))
+    return main.loss < 0.5
+      ? 'Perfect landing'
+      : main.label + ' −' + Math.round(main.loss) + '   ·   ' + main.tip
+  }
+
+  const dryLimit = 4
+  const weatherBonus = (s) => (s.front && s.score && s.wetTime <= dryLimit ? 180 : 0)
+  function recordKey(night, front, island) {
+    const base = island ? (night ? 'periKestrelNight' : 'periKestrelDay') : night ? 'periNight' : 'periBest'
+    return front ? base + 'Squall' : base
+  }
+  function total(s) {
+    return s.score ? s.score + s.bonus + (s.island ? 250 : 0) + weatherBonus(s) : 0
+  }
+
+  function debrief(s) {
+    const meters = (n) => Math.round(Math.abs(n)).toLocaleString('en-US') + ' m'
+    if (s.outcome === 'Heat shield lost')
+      return (
+        'Shield limit reached at ' +
+        meters(s.h) +
+        '. Release W and use Space as soon as the heat forecast rises.'
+      )
+    if (s.outcome === 'Off the runway')
+      return (
+        meters(s.x - site(s).x) +
+        (s.x - site(s).x > 0 ? ' right' : ' left') +
+        ' of center. Use ' +
+        (s.x - site(s).x > 0 ? 'Q' : 'E') +
+        ' earlier to bring the predicted drift inside ' +
+        site(s).width +
+        ' m.'
+      )
+    if (s.outcome === 'Short of the strip')
+      return (
+        meters(s.range - site(s).range) +
+        ' short of the mark. ' +
+        (s.v < 105
+          ? 'Low airspeed increased sink. Use shorter brake taps and save boost for final.'
+          : 'Pull up with S earlier to stretch the glide.')
+      )
+    if (s.outcome === 'Overshot the strip')
+      return (
+        'Passed the far end at ' +
+        meters(s.h) +
+        ' altitude. Pitch down with W while the forecast reads LONG.'
+      )
+    if (s.outcome === 'Hard landing') {
+      if (s.v > 175 || s.v < 70)
+        return (
+          Math.round(s.v) +
+          ' m/s at contact. ' +
+          (s.v > 175 ? 'Brake earlier with Space.' : 'Save boost for the approach.') +
+          ' Target 70–175 m/s.'
+        )
+      if (Math.abs(s.bank) > 0.23)
+        return (
+          'Wings tilted ' +
+          Math.round(Math.abs(s.bank) * 57.3) +
+          '°. Release bank before the flare to level out.'
+        )
+      if (Math.abs(s.heading) > 0.14)
+        return (
+          'Heading off by ' +
+          (Math.abs(s.heading) * 57.3).toFixed(1) +
+          '°. Tap ' +
+          (s.heading > 0 ? 'Q' : 'E') +
+          ' to align within 8°.'
+        )
+      return (
+        'Sink ' +
+        s.sink.toFixed(1) +
+        ' m/s exceeded 6 m/s. ' +
+        (s.v < 105 ? 'Add speed earlier with Shift.' : 'Hold S through the final 15 m.')
+      )
+    }
+    return (
+      meters(s.x - site(s).x) +
+      ' off center  ·  ' +
+      meters(s.range - site(s).range) +
+      ' from the mark  ·  ' +
+      Math.round(s.peak) +
+      '% peak heat'
+    )
+  }
+  return {
+    squall,
+    gapX,
+    intensity,
+    dryLimit,
+    weatherBonus,
+    recordKey,
+    site,
+    kestrel,
+    lockRange,
+    canDivert,
+    divert,
+    start,
+    drill,
+    lessons,
+    courses,
+    training,
+    windAt,
+    step,
+    slope,
+    route,
+    dt,
+    sampleLimit,
+    clamp,
+    nextGate,
+    fork,
+    alternate,
+    geometry,
+    predict,
+    director,
+    total,
+    nextTry,
+    debrief,
+  }
+})()
+if (typeof module !== 'undefined') module.exports = Flight
+</script>
+  <script>
+// Ray-cast ocean and cloud deck. The world and the runway share a local tangent plane.
+function planet(canvas) {
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
+  if (!gl) throw Error('WebGL is required. Enable graphics acceleration and reopen Periapsis.')
+  const program = gl.createProgram()
+  function shader(type, src) {
+    const sh = gl.createShader(type)
+    gl.shaderSource(sh, src)
+    gl.compileShader(sh)
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+    gl.attachShader(program, sh)
+  }
+  shader(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')
+  shader(
+    gl.FRAGMENT_SHADER,
+    `
+precision highp float;
+uniform vec2 size, pos;
+uniform float h,roll,head,horizon,clock,night;
+uniform sampler2D tex;
+uniform vec4 storm;
+uniform vec2 gap;
+uniform float weatherTime;
+float n(vec2 p){return texture2D(tex,(p+.5)/256.).r;}
+float fb(vec2 p){
+ float v=0.,a=.52;
+ for(int i=0;i<7;i++){v+=a*n(p);p=mat2(1.66,1.22,-1.22,1.66)*p+3.7;a*=.49;}
+ return v;
+}
+float hash(vec2 p){return fract(sin(dot(mod(p,2000.),vec2(41.23,79.12)))*4385.545);}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-size*.5)/size.y;
+ vec2 q=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*uv;
+ float orbit=smoothstep(5000.,96000.,h);
+ mat2 bearing=mat2(cos(head),-sin(head),sin(head),cos(head));
+ vec2 ray=bearing*vec2(q.x/.94,1.);
+ float y=q.y+horizon-.5+.165*orbit*q.x*q.x;
+ float x=q.x+head;
+ vec2 sun=vec2(.21,.028);
+ float d=length(vec2(x,y)-sun);
+ float light=exp(-abs(x-.21)*1.6);
+ vec3 dusk=vec3(1.,.39,.16), blue=vec3(.06,.48,1.);
+ vec3 rim=mix(blue,dusk,smoothstep(.34,.94,light));
+ vec3 sky=mix(vec3(.085,.38,.69),vec3(.006,.014,.052),orbit);
+ sky+=vec3(.05,.12,.21)*fb(vec2(x,y)*4.+3.)*orbit;
+ sky+=vec3(.55,.4,.32)*exp(-max(0.,y)*6.)*(1.-orbit);
+ vec2 star=vec2(x,y)*540.;
+ float seed=hash(floor(star));
+ sky+=step(.994,seed)*(1.-smoothstep(0.,.5,length(fract(star)-.5)))*max(night,orbit)*(.4+hash(floor(star)+4.));
+ vec3 col=sky;
+ if(y<0.){
+   float dist=(h+3.)*.94/(-y+.185*orbit);
+   vec2 p=pos+ray*dist;
+   vec2 st=p/44000.;
+   float coast=fb(st)+.12*sin(st.x*2.)-.28*exp(-abs(p.x)*.00012);
+   float land=smoothstep(.52,.535,coast);
+   float a=fb(st*15.);
+   vec3 sea=mix(vec3(.008,.058,.16),vec3(.025,.32,.49),a*.6+coast*.7);
+   sea+=vec3(.03,.52,.44)*smoothstep(.46,.524,coast);
+   vec3 ground=mix(sea,mix(vec3(.04,.145,.15),vec3(.39,.41,.29),a),land);
+   float glint=exp(-abs(x-.21)*8.)*(.25+.75*n(st*240.));
+   ground+=vec3(1.,.53,.25)*glint*(1.-land)*(.45+orbit);
+   vec2 c=st*vec2(.61,1.45)+vec2(clock*.004,0.);
+   c+=.64*vec2(n(c*.9),n(c+37.));
+   float cover=fb(c)+.14*a;
+   float shadow=fb(c+vec2(.04,.09))+.14*a;
+   float fade=smoothstep(1400.,4800.,h);
+   ground*=1.-.57*smoothstep(.5,.67,shadow)*fade;
+   vec3 clouds=mix(vec3(.17,.28,.48),vec3(1.,.98,.93),clamp(.52+4.*(cover-shadow)+.52*(a-.45),0.,1.));
+   clouds+=vec3(.39,.12,.015)*light;
+   // Short waves deform the reflection as the camera descends.
+   if(h<12000.){
+     vec2 w=p*vec2(.007,.038);
+     float wave=n(w+vec2(clock*.55,clock*.19))*.5+n(w*2.6-clock*.52)*.3+n(w*6.1+clock*.8)*.2;
+     float fresnel=1.-smoothstep(0.,.62,-y);
+     float sunpath=exp(-abs(x-.21+(wave-.5)*.35)*12.);
+     vec3 seaColor=mix(vec3(.014,.11,.18),vec3(.155,.39,.54),fresnel);
+     seaColor+=vec3(.05,.13,.17)*(wave-.5)*1.55;
+     seaColor+=vec3(1.,.58,.35)*sunpath*(.18+smoothstep(.53,.85,wave)*1.9);
+     float shelf=smoothstep(.36,.53,coast+wave*.048);
+     seaColor+=vec3(.01,.21,.19)*shelf;
+     ground=mix(ground,seaColor,(1.-land)*(1.-smoothstep(5000.,12000.,h)));
+   }
+   col=mix(ground,clouds,smoothstep(.48,.7,cover)*fade);
+   col=mix(col,vec3(.35,.61,.84),.55*exp(y*8.));
+   col*=.45+.63*light;
+ }
+ if(night>.5){
+   float band=.145+.052*sin(x*8.+clock*.15)+.036*n(vec2(x*18.,clock*.08));
+   float curtains=.36+.64*n(vec2(x*132.,clock*.22));
+   float aurora=exp(-abs(y-band)*mix(9.,51.,step(y,band)))*curtains;
+   if(y>0.){
+     col=vec3(.012,.018,.08)+vec3(.12,.055,.23)*fb(vec2(x,y)*6.);
+     col+=vec3(.76,.84,1.)*step(.982,seed)*(1.-smoothstep(.05,.49,length(fract(star)-.5)));
+     col+=mix(vec3(.04,.94,.73),vec3(.39,.12,.92),smoothstep(0.,.14,y-band))*aurora;
+     float moon=length(vec2(x+.36,y-.26));
+     col+=vec3(.54,.76,1.)*(.003/(moon+.008)+.86*(1.-smoothstep(.038,.039,moon)));
+   }else{
+     col*=vec3(.14,.23,.49);
+     col+=vec3(.07,.4,.45)*exp(y*5.)*curtains*.38;
+   }
+   col+=vec3(.25,.36,.95)*(.5*exp(-abs(y)*36.)+.2*exp(-abs(y)*6.));
+ }else{
+ col+=rim*(.65*exp(-abs(y)*39.)+.31*exp(-abs(y)*9.));
+ col+=vec3(1.,.53,.18)*(.032/(d+.026)+.23*exp(-abs(y-.028)*240.)*exp(-d*5.));
+ col+=vec3(1.,.92,.72)*(1.-smoothstep(.015,.018,d));
+ }
+ // A broken marine layer, lit from above, with a softer underside.
+ if(h<13000.){
+   float dh=3100.-h;
+   if(y*dh>0. && abs(y)>.002){
+     float range=abs(dh)*.94/abs(y);
+     vec2 samplePos=(pos+ray*range)*.00043+vec2(.03*clock,0.);
+     float base=fb(samplePos*vec2(.65,1.));
+     float edge=fb(samplePos*vec2(.65,1.)+vec2(.025,-.034));
+     float mask=smoothstep(.47,.68,base)*(1.-smoothstep(9000.,38000.,range));
+     float depth=smoothstep(0.,700.,abs(dh))*(1.-smoothstep(7000.,13000.,h));
+     float shade=clamp(.44+(base-edge)*4.+(base-.55)*1.6,0.,1.);
+     vec3 cloud=mix(vec3(.41,.54,.73),vec3(1.,.99,.92),shade);
+     if(dh>0.)cloud*=vec3(.72,.75,.87);
+     cloud+=vec3(.28,.11,.02)*exp(-abs(x-.21)*4.);
+     if(night>.5)cloud*=vec3(.25,.35,.55);
+     col=mix(col,cloud,mask*depth*.9);
+   }
+   float mist=exp(-abs(dh)*.0027)*(.22+.35*n(q*6.+pos/650.));
+   col=mix(col,night>.5?vec3(.2,.32,.54):vec3(.85,.89,.95),mist);
+ }
+ // A sunlit shelf of cloud and a translucent rain shaft. Intersect
+ // the view ray with the weather band in the same coordinates as flight.
+ if(storm.x>.5 && -pos.y>storm.y && -pos.y<49000. && ray.y>.05){
+   float ahead=-pos.y-storm.y;
+   float axial=min(ahead*.63,max(480.,-pos.y-storm.z+1050.));
+   float dist=axial/ray.y;
+   float across=pos.x+dist*ray.x-storm.w;
+   float alt=h+dist*y/.94;
+   vec2 layer=vec2(across,alt)*.0006;
+   float billows=fb(layer+vec2(weatherTime*.021,.0));
+   float lightEdge=fb(layer+vec2(weatherTime*.021,.065));
+   float roof=2200.+3800.*billows;
+   float base=470.+640.*billows;
+   float body=smoothstep(base-180.,base+65.,alt)*(1.-smoothstep(roof-650.,roof,alt));
+   float gapMask=smoothstep(gap.x,gap.y,abs(across)+490.*(billows-.5));
+   float cover=mix(gapMask,1.,smoothstep(620.,1800.,alt));
+   float streak=n(vec2(across*.028+alt*.0013,alt*.0007+weatherTime*.25));
+   float rain=gapMask*(.57+.29*streak)*(1.-smoothstep(base,base+200.,alt))*smoothstep(-90.,50.,alt);
+   float lightBand=clamp(.3+2.6*(lightEdge-billows)+.36*billows+.35*smoothstep(1500.,roof,alt),0.,1.);
+   vec3 vapor=mix(vec3(.025,.055,.128),vec3(.57,.69,.81),lightBand);
+   vapor+=vec3(1.,.57,.26)*smoothstep(roof-1250.,roof,alt)*light;
+   if(night>.5)vapor*=vec3(.27,.42,.61);
+   float fade=(1.-smoothstep(30000.,49000.,-pos.y))*smoothstep(0.,1100.,ahead);
+   col=mix(col,vapor,clamp(body*cover+rain,0.,1.)*fade);
+   // Underside perspective continues overhead after entering the shelf.
+   if(y>.001 && h<940.){
+     float above=max(30.,895.-h)*.94/y;
+     vec2 p=(pos+ray*above)*.00065;
+     float under=fb(p+vec2(weatherTime*.019,0.));
+     float shadow=smoothstep(0.,1300.,ahead-above*ray.y)*(1.-smoothstep(0.,1650.,-pos.y-storm.z-above*ray.y));
+     vec3 ceiling=mix(vec3(.055,.086,.16),vec3(.48,.57,.68),under);
+     col=mix(col,ceiling*(night>.5?.43:1.),shadow*.85*(1.-smoothstep(710.,940.,h))*smoothstep(.0,.13,y));
+   }
+ }
+ col*=1.-.25*dot(uv,uv);
+ gl_FragColor=vec4(col,1.);
+}`,
+  )
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+  const p = gl.getAttribLocation(program, 'p')
+  gl.enableVertexAttribArray(p)
+  gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0)
+  let seed = 123
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.LUMINANCE,
+    256,
+    256,
+    0,
+    gl.LUMINANCE,
+    gl.UNSIGNED_BYTE,
+    Uint8Array.from({ length: 65536 }, () => random() * 256),
+  )
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+  const loc = (name) => gl.getUniformLocation(program, name)
+  const u = Object.fromEntries(
+    'size pos h roll head horizon clock night storm gap weatherTime'.split(' ').map((k) => [k, loc(k)]),
+  )
+  return (s, roll, horizon, t) => {
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.uniform2f(u.size, canvas.width, canvas.height)
+    gl.uniform1f(u.night, s.night ? 1 : 0)
+    const band = Flight.squall
+    gl.uniform4f(u.storm, s.front ? 1 : 0, band.near, band.far, Flight.gapX(s))
+    gl.uniform1f(u.weatherTime, s.time * 0.5)
+    gl.uniform2f(u.gap, band.clear, band.edge)
+    gl.uniform2f(u.pos, s.x, -s.range)
+    for (const key of ['h', 'head', 'roll', 'horizon', 'clock'])
+      gl.uniform1f(u[key], { h: s.h, head: s.heading, roll, horizon, clock: t }[key])
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+}
+</script>
+  <script>
+// Small painter's renderer. +Y is up, +Z is forward.
+function model(ctx, cx, cy, scale, yaw, pitch, roll) {
+  const faces = [],
+    { cos, sin } = Math
+  function point([x, y, z]) {
+    ;[x, y] = [x * cos(roll) + y * sin(roll), y * cos(roll) - x * sin(roll)]
+    ;[x, z] = [x * cos(yaw) + z * sin(yaw), z * cos(yaw) - x * sin(yaw)]
+    ;[y, z] = [y * cos(pitch) + z * sin(pitch), z * cos(pitch) - y * sin(pitch)]
+    const k = (scale * 22) / (22 + z)
+    return [cx + x * k, cy - y * k, z, x, y]
+  }
+  function face(color, vertices, offset = 0) {
+    const pts = vertices.map(point)
+    const [a, b, c] = pts
+    const v = b.map((x, i) => x - a[i]),
+      w = c.map((x, i) => x - a[i])
+    const nx = v[4] * w[2] - v[2] * w[4],
+      ny = v[2] * w[3] - v[3] * w[2],
+      nz = v[3] * w[4] - v[4] * w[3]
+    const light = ((0.65 * ny - 0.52 * nx + 0.33 * nz) * Math.sign(-nz)) / (Math.hypot(nx, ny, nz) || 1)
+    const shade = (ch) =>
+      Math.min(
+        255,
+        Math.round(
+          ((color >> ch) & 255) * (0.42 + 0.75 * Math.max(0, light)) + (ch === 0 ? 21 : ch === 8 ? 10 : 2),
+        ),
+      )
+    faces.push([
+      pts.reduce((s, p) => s + p[2], 0) / pts.length + offset,
+      pts,
+      typeof color === 'string' ? color : 'rgb(' + [16, 8, 0].map(shade) + ')',
+    ])
+  }
+  function box(x, y, z, w, h, d, color, angle = 0) {
+    const pts = Array.from({ length: 8 }, (_, i) => {
+      const a = (i & 1 ? 0.5 : -0.5) * w,
+        b = (i & 2 ? 0.5 : -0.5) * h
+      return [
+        x + a * cos(angle) - b * sin(angle),
+        y + b * cos(angle) + a * sin(angle),
+        z + (i & 4 ? 0.5 : -0.5) * d,
+      ]
+    })
+    for (const side of ['0132', '4576', '0154', '2376', '0264', '1375'])
+      face(
+        color,
+        [...side].map((i) => pts[i]),
+      )
+  }
+  function draw() {
+    faces.sort((a, b) => b[0] - a[0])
+    for (const [, pts, color] of faces) {
+      ctx.fillStyle = ctx.strokeStyle = color
+      ctx.lineWidth = 0.65
+      ctx.beginPath()
+      for (const p of pts) ctx.lineTo(p[0], p[1])
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+  }
+  return { point, box, face, draw }
+}
+function glow(c, x, y, r, tint) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r)
+  g.addColorStop(0, 'white')
+  g.addColorStop(0.18, tint)
+  g.addColorStop(1, 'transparent')
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  c.fillStyle = g
+  c.fillRect(x - r, y - r, 2 * r, 2 * r)
+  c.restore()
+}
+function station(c, x, y, size, t) {
+  const m = model(c, x, y, size, -0.67, 0.25, -0.31),
+    metal = 0xe6e4dc,
+    dark = 0x3e5368
+  for (let i = 0; i < 48; i++) {
+    const a = (i * Math.PI) / 24 + t * 0.042,
+      co = Math.cos(a),
+      si = Math.sin(a)
+    m.box(4 * co, 4 * si, 0, 0.56, 0.49, 0.96, i % 6 ? metal : 0xff7527, a)
+    m.box(4 * co, 4 * si, -0.51, 0.27, 0.46, 0.06, dark, a)
+    if (i % 2 === 0) m.box(4 * co, 4 * si, -0.56, 0.055, 0.24, 0.03, '#afffff', a)
+    m.box(3.46 * co, 3.46 * si, 0, 0.09, 0.48, 0.11, metal, a)
+    if (i % 8 === 0) m.box(2 * co, 2 * si, 0, 3.5, 0.21, 0.34, metal, a)
+  }
+  for (let j = -5; j < 7; j++) m.box(0, 0, j * 0.77, 1.1, 1.1, 0.72, j % 3 ? metal : dark)
+  for (const sign of [-1, 1]) {
+    m.box(sign * 3, 0, 3.6, 6, 0.26, 0.3, metal)
+    for (let i = 0; i < 5; i++)
+      for (let j = -4; j <= 4; j++)
+        m.box(sign * (1.8 + i * 0.83), j * 0.53, 3.6, 0.76, 0.49, 0.07, j === 0 ? metal : 0x34458e)
+  }
+  m.box(0, 0, -4.4, 0.72, 0.72, 0.42, 0xff6720)
+  m.draw()
+  const p = m.point([0, 0, -4.65])
+  glow(c, p[0], p[1], size * 0.44, '#ff4511')
+}
+function shuttle(c, x, y, size, s, t, menu, boost) {
+  const m = model(
+    c,
+    x,
+    y,
+    size,
+    -0.52 * menu + s.heading * 0.2,
+    0.37 + s.pitch * 0.19,
+    -0.14 * menu + s.bank * 0.64,
+  )
+  const white = 0xeae8df,
+    orange = 0xff6015,
+    black = 0x182438,
+    steel = 0x778b9f
+  for (const sign of [-1, 1]) {
+    const gear = Math.min(1, Math.max(0, (240 - s.h) / 32))
+    if (gear > 0) {
+      const leg = sign * 1.44
+      m.box(leg, -0.52 * gear, -1.56, 0.11, 1.04 * gear, 0.16, steel)
+      m.box(leg, -1.03 * gear, -1.56, 0.41, 0.46 * gear, 0.69, black)
+      m.box(leg, -1.03 * gear, -1.92, 0.13, 0.28 * gear, 0.08, steel)
+      m.box(sign * 0.1, -0.55 * gear, 2.05, 0.085, 1.13 * gear, 0.12, steel)
+      m.box(sign * 0.1, -1.12 * gear, 2.05, 0.17, 0.32 * gear, 0.44, black)
+    }
+    const wing = (color, ...pts) =>
+      m.face(
+        color,
+        pts.map(([x, y, z]) => [x * sign, y, z]),
+      )
+    wing(white, [0.6, 0, 3], [4.95, 0.14, -2.16], [4.7, 0.11, -2.84], [0.7, 0, -2.6])
+    wing(steel, [0.9, 0.02, 1], [3, 0.14, -1.85], [1, 0.1, -2.65])
+    wing(orange, [3.6, 0.16, -0.62], [4.13, 0.18, -1.23], [3.77, 0.18, -2.78], [3.21, 0.16, -2.73])
+    wing(
+      black,
+      [1.6, 0.12, -2.22],
+      [4.7, 0.2, -2.38],
+      [4.6, 0.2 + s.brake * 0.7, -2.9],
+      [1.65, 0.12 + s.brake * 0.7, -2.76],
+    )
+    wing(white, [1.36, 0.16, -0.9], [2.06, 1.86, -2.45], [2.1, 1.81, -2.93], [1.47, 0.15, -2.65])
+    wing(orange, [1.94, 1.52, -2.15], [2.06, 1.86, -2.45], [2.1, 1.81, -2.93], [1.98, 1.47, -2.87])
+    // Split elevons respond to pitch and differential bank.
+    const deflect = 0.18 * s.pitch + 0.23 * s.bank * sign
+    wing(
+      steel,
+      [2.35, 0.2, -2.49],
+      [3.32, 0.24, -2.54],
+      [3.29, 0.24 + deflect + s.brake * 0.7, -2.9],
+      [2.34, 0.2 + deflect + s.brake * 0.7, -2.86],
+    )
+    m.box(sign * 1.14, 0.15, -1.1, 0.86, 0.79, 3.45, white)
+    m.box(sign * 1.14, 0.56, -1.46, 0.5, 0.06, 1.38, steel)
+    m.box(sign * 1.14, 0.18, -2.93, 0.94, 0.83, 0.45, black)
+    m.box(sign * 1.14, 0.18, -3.18, 0.77, 0.61, 0.08, steel)
+    m.box(sign * 1.14, 0.18, -3.24, 0.63, 0.45, 0.06, '#52cfff')
+  }
+  const sections = [
+    [-3, 0.74, 0.42],
+    [-2.4, 0.99, 0.76],
+    [-0.8, 1, 1],
+    [0.35, 0.89, 1.08],
+    [1.7, 0.77, 0.98],
+    [2.6, 0.6, 0.56],
+    [4, 0.38, 0.29],
+    [4.7, 0.06, 0.08],
+  ]
+  const rings = sections.map(([z, w, h]) =>
+    Array.from({ length: 12 }, (_, i) => [
+      w * Math.cos((i * Math.PI) / 6),
+      0.14 + h * Math.sin((i * Math.PI) / 6),
+      z,
+    ]),
+  )
+  for (let j = 1; j < rings.length; j++)
+    for (let i = 0; i < 12; i++) {
+      const k = (i + 1) % 12
+      m.face(
+        i >= 6
+          ? black
+          : j === 5 && i >= 1 && i <= 4
+            ? 0x164260
+            : j === 2 || i === 0 || i === 5
+              ? orange
+              : white,
+        [rings[j - 1][i], rings[j][i], rings[j][k], rings[j - 1][k]],
+      )
+    }
+  m.face(black, rings[0])
+  m.box(0, 0.1, -3.1, 1, 0.22, 0.08, '#8cfaff')
+  m.draw()
+  for (const sign of [-1, 1]) {
+    const [x, y] = m.point([sign * 1.14, 0.18, -3.36])
+    if (boost) {
+      const plume = size * (3.1 + 0.28 * Math.sin(t * 44))
+      const end = m.point([sign * 1.14, 0.18, -3.36 - plume / size])
+      const jet = c.createLinearGradient(x, y, end[0], end[1])
+      jet.addColorStop(0, '#d5ffff')
+      jet.addColorStop(0.24, '#3dbeffe5')
+      jet.addColorStop(1, '#337eff00')
+      polygon(jet, [x - size * 0.34, y], [x + size * 0.34, y], end)
+    }
+    glow(c, x, y, size * (boost ? 2.3 : 1.04 + 0.08 * Math.sin(t * 31)), '#1689ff')
+    const tip = m.point([sign * 4.83, 0.15, -2.4])
+    glow(c, tip[0], tip[1], size * 0.29, sign > 0 ? '#18ffc9' : '#ff401e')
+  }
+}
+</script>
+  <script>
+// Islands beyond the floating spaceport. Keep their silhouettes clear of the approach.
+function coastline(horizon, roll) {
+  if (s.h > 12500) return
+  c.save()
+  c.translate(W / 2, H / 2)
+  c.rotate(roll)
+  c.globalAlpha *= clamp(1 - s.h / 12500, 0, 1)
+  const sn = Math.sin(s.heading),
+    cs = Math.cos(s.heading)
+  const proj = (x, y, z) => {
+    const a = x - s.x,
+      b = z + s.range,
+      k = (H * 0.94) / Math.max(3, a * sn + b * cs)
+    return [(a * cs - b * sn) * k, H * (horizon - 0.5) + (s.h + 3 - y) * k]
+  }
+  for (let row = 3; row > 0; row--) {
+    const z = 2700 + row * 3900
+    const ridge = (i) => {
+      const x = i * 240,
+        d = i + row * 23
+      const height =
+        (100 + row * 255) *
+        (1 +
+          0.36 * Math.sin(d * 0.16) +
+          0.19 * Math.sin(d * 0.47) +
+          0.15 * Math.cos(d * 5) +
+          0.12 * Math.sin(d * 31)) *
+        Math.min(1, Math.abs(x / 6600))
+      return [x, height, z + Math.sin(i * 0.24) * 1200]
+    }
+    for (let i = -130; i < 130; i++) {
+      const a = ridge(i),
+        b = ridge(i + 1)
+      const base = proj(a[0], 0, a[2]),
+        end = proj(b[0], 0, b[2])
+      if (Math.abs(base[0]) > W * 1.2) continue
+      const color = ['', '#284061', '#516889', '#8097b1'][row]
+      polygon(color, base, proj(...a), proj(...b), end)
+      polygon(b[1] > a[1] ? '#ffaa7233' : '#08275331', base, proj(...a), proj(...b))
+    }
+  }
+  // The spaceport is linked to the twin breakwaters by two cable bridges.
+  // Each span is fully projected so yaw and a bank reveal its depth.
+  for (const side of [-1, 1]) {
+    const at = (u, height, z = 0) => proj(side * (210 + u * 2060), height, 1210 + u * 2240 + z)
+    polygon('#344158', at(0.15, 1, -240), at(1, 1, -480), at(1, 1, 1100), at(0.15, 1, 550))
+    for (let i = 0; i < 32; i++) {
+      const u = i / 32,
+        v = (i + 1) / 32
+      const arc = (j) => 40 + 135 * Math.pow(Math.abs(((j * 2) % 1) - 0.5) * 2, 2)
+      if (i % 8 === 0) {
+        const [x, y] = at(u, 0)
+        line('#243449', x, y, ...at(u, 35), 2)
+      }
+      const part = i % 16
+      if (part === 0 || part === 15) {
+        const q = part === 0 ? u : v
+        line('#344759', ...at(q, 0), ...at(q, 193), 3)
+        glow(c, ...at(q, 192), s.night ? 4 : 2, '#ff6336')
+      }
+      line('#8da4ad', ...at(u, arc(u)), ...at(v, arc(v)), 1.3)
+      line('#b1bbbd8c', ...at(u, arc(u)), ...at(u, 28))
+      line('#31495d', ...at(u, 27), ...at(v, 27), 3)
+      line(s.night ? '#ffc57a' : '#e9ad78', ...at(u, 30), ...at(v, 30))
+    }
+  }
+  // District windows depend on delivered power. Navigation lights stay on.
+  const supply = s.relief ? (s.island ? 0 : Relief.assess(s).delivered) : 12
+  for (const side of [1, -1]) {
+    for (let i = 40; i >= 0; i--) {
+      const x = side * (650 + Math.sin(i * 41) * 170 + i * 40),
+        z = 1450 + i * 72
+      const height = 45 + Math.sin(i * 38) ** 4 * (side === 1 ? 520 : 245)
+      if ((x - s.x) * sn + (z + s.range) * cs < 90) continue
+      const top = proj(x, height, z),
+        base = proj(x, 0, z)
+      if (Math.abs(base[0]) > W || top[1] > base[1]) continue
+      const w = ((base[1] - top[1]) * 75) / height
+      const lit = (i * 7 + (side === 1 ? 0 : 5)) % 12 < supply
+      if (lit && s.night) {
+        const reflection = c.createLinearGradient(0, base[1], 0, base[1] + (base[1] - top[1]) * 0.8)
+        reflection.addColorStop(0, '#eda9744d')
+        reflection.addColorStop(1, '#e5987900')
+        c.fillStyle = reflection
+        c.fillRect(base[0], base[1], w * 0.5, (base[1] - top[1]) * 0.8)
+      }
+      c.fillStyle = '#193351'
+      c.fillRect(top[0], top[1], w, base[1] - top[1])
+      c.fillStyle = side === 1 ? '#917472' : '#416082'
+      c.fillRect(top[0], top[1], w * 0.28, base[1] - top[1])
+      for (let j = 16; j < height; j += 32)
+        line(
+          lit ? '#ffcfa5ab' : '#0f273f',
+          top[0] + w * 0.45,
+          top[1] + (j * w) / 75,
+          top[0] + w * 0.85,
+          top[1] + (j * w) / 75,
+        )
+      if (height > 320) glow(c, ...top, 3, '#ff4800')
+    }
+  }
+  // Wind farm on the outer reef. Each rotor has a fixed phase and hub.
+  for (let i = 0; i < 28; i++) {
+    const sign = i % 2 === 0 ? 1 : -1
+    const wx =
+      sign * (1590 + (sign < 0 && (!s.drill || s.front) ? 1500 : 0) + 290 * Math.cos(3 * i) + i * 30)
+    const wz = -3600 - i * 495
+    const depth = (wx - s.x) * sn + (wz + s.range) * cs
+    if (depth < 250 || depth > 33000) continue
+    const [cx, cy] = proj(wx, 157, wz),
+      [bx, by] = proj(wx, 0, wz)
+    const k = (H * 0.94) / depth
+    if (Math.abs(cx) > W * 0.72 || cy > H * 0.65) continue
+    const tint = s.night ? '#829aaf' : '#e8eced'
+    line('#243a4e', bx, by, bx, by + 90 * k, Math.max(1, 9 * k))
+    polygon(tint, [cx - 2 * k, cy], [cx + 2 * k, cy], [bx + 5 * k, by], [bx - 5 * k, by])
+    line('#ef8d4a', bx, by, bx, by - 24 * k, Math.max(1, k * 10))
+    for (let j = 0; j < 3; j++) {
+      const angle = t * 0.72 + i * 1.7 + (j * Math.PI * 2) / 3
+      const blade = (r, offset) => [
+        cx + k * (Math.cos(angle) * r - Math.sin(angle) * offset),
+        cy + k * (Math.sin(angle) * r + Math.cos(angle) * offset),
+      ]
+      polygon(tint, [cx, cy], blade(29, -5), blade(84, 0), blade(18, 3))
+      line(tint, cx, cy, ...blade(84, 0), 0.8)
+    }
+    if (s.night || Math.sin(4 * t + i) > 0) glow(c, cx, cy, clamp(38 * k, 2, 6), '#ff640e')
+  }
+  c.restore()
+}
+function plasma(heat) {
+  if (cam || heat <= 0) return
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  c.translate(W / 2, H * 0.638 + U * 0.005 * Math.sin(t * 1.45))
+  c.rotate(s.bank * 0.64)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 34; i++) {
+      const u = i / 34,
+        x = side * U * (0.03 + 0.144 * u),
+        y = U * (0.02 * u - 0.028 * (1 - u))
+      const length = U * heat * (0.16 + 0.09 * Math.sin(i * 23 + t * 41) + 0.075 * Math.sin(i * 4 - t * 33))
+      const g = c.createLinearGradient(x, y, x + side * length * 0.66, y + length)
+      g.addColorStop(0, '#ff6225')
+      g.addColorStop(0.24, '#ff330b60')
+      g.addColorStop(1, '#ff360000')
+      c.globalAlpha = heat * 0.77
+      polygon(g, [x, y], [x + side * U * 0.012, y], [x + side * length * (u + 0.24), y + length])
+    }
+  }
+  c.restore()
+}
+function instruments(d) {
+  const w = Math.min(W * 0.19, H * 0.365),
+    h = H * 0.133,
+    fs = clamp(h * 0.17, 9, 14)
+  for (const side of [-1, 1]) {
+    c.save()
+    c.translate(W / 2 + side * W * 0.388, H * 0.912)
+    c.fillStyle = '#27384a'
+    c.fillRect(-w * 0.52, -h * 0.55, w * 1.04, h * 1.1)
+    c.fillStyle = '#08101d'
+    c.fillRect(-w * 0.5, -h * 0.5, w, h)
+    if (side > 0) {
+      const target = d?.target ?? Flight.geometry(s)
+      const gate = d ? d.gate : target.gate
+      const miss = target.short
+      label(gate ? gate.name.toUpperCase() : 'GLIDE PATH', 0, -h * 0.22, fs, mint)
+      line('#577685', -w * 0.43, h * 0.26, w * 0.43, 0, 2)
+      line('#577685', 0, -h * 0.08, 0, h * 0.34)
+      const x =
+          clamp(
+            -target.lateral / Math.max(300, (s.range - (gate?.range ?? Flight.site(s).range)) * 0.032),
+            -0.4,
+            0.4,
+          ) * w,
+        y = h * (0.13 + clamp(miss / 6000, -0.22, 0.22))
+      line(coral, x - 8, y, x + 8, y, 3)
+      line(coral, x, y - 6, x, y + 6, 2)
+    } else {
+      for (const [i, name, value] of [
+        [0, 'FUEL', s.fuel],
+        [1, 'BRK', s.brake * 100],
+        [2, 'TMP', s.heat],
+      ]) {
+        const y = h * (i - 1) * 0.275
+        label(name, -w * 0.35, y + fs * 0.35, fs)
+        line('#27384a', -w * 0.2, y, w * 0.42, y, 5)
+        line(i === 2 ? coral : mint, -w * 0.2, y, w * (-0.2 + (0.62 * value) / 100), y, 5)
+      }
+    }
+    c.restore()
+  }
+}
+
+// Coral shelf in front of the bay. Ground bands use the same clipped
+// projection as the main strip. Raised details drop out behind the camera.
+function atoll(project, rect, sn, cs) {
+  const field = Flight.kestrel
+  if ((s.drill && !s.front) || s.range < field.range - 2300) return
+  const night = s.night
+  const paint = (x, z, w, d, col) => rect(field.x + x, z - field.range, w, d, col)
+  const pt = (x, z, h = 0) => project(field.x + x, z - field.range, h)
+  const depth = (x, z) => (field.x + x - s.x) * sn + (s.range + z - field.range) * cs
+  // Intersect each contour with the camera near plane. Clipping in
+  // world space keeps the lagoon continuous as it passes under the nose.
+  for (const [margin, day, dark] of [
+    [210, '#28c8c680', '#08688475'],
+    [132, '#6bf3e5aa', '#2199a366'],
+    [78, '#cbfff4', '#68bfd2'],
+    [63, '#59c8b7', '#124c64'],
+    [12, '#eed598', '#434766'],
+    [-38, '#277969', '#10344a'],
+  ]) {
+    const rim = []
+    let prev
+    for (let i = 0; i <= 96; i++) {
+      const a = (i * Math.PI) / 48
+      const x = Math.cos(a) * (460 + margin + 63 * Math.sin(5 * a) + 39 * Math.cos(9 * a))
+      const z = Math.sin(a) * (1420 + margin)
+      const d = depth(x, z)
+      if (prev && prev.d > 3 !== d > 3) {
+        const t = (3 - prev.d) / (d - prev.d)
+        rim.push(pt(prev.x + t * (x - prev.x), prev.z + t * (z - prev.z)))
+      }
+      if (d > 3) rim.push(pt(x, z))
+      prev = { x, z, d }
+    }
+    if (rim.length >= 3) polygon(night ? dark : day, ...rim)
+  }
+  paint(-91, -941, 182, 1882, night ? '#162239' : '#59616a')
+  paint(-70, -908, 140, 1816, '#212c3f')
+  for (const side of [-1, 1]) {
+    paint(side * 65 - 1, -900, 2, 1800, '#ffdf94')
+    for (let i = 0; i < 5; i++) paint(side * (12 + 10 * i) - 3, -884, 6, 55, '#fff3ce')
+    paint(side * 30 - 6, -42, 12, 84, '#ffb845')
+    for (let z = 900; z >= -900; z -= 60) {
+      const x = side * 74,
+        d = depth(x, z)
+      if (d < 20) continue
+      const p = pt(x, z, 2)
+      const size = clamp((H * 5) / d, 1, 7)
+      if (night) glow(c, ...p, size * 3, '#ff8900')
+      c.fillStyle = z === 900 ? '#ff4433' : '#ffd277'
+      c.fillRect(p[0] - size, p[1] - size, 2 * size, 2 * size)
+    }
+  }
+  for (let z = -800; z < 880; z += 80) paint(-2, z, 4, 38, '#fff7d8')
+  for (let z = -980; z >= -1600; z -= 90) paint(-32, z, 64, 8, '#ffc065')
+  const power = s.relief ? (s.island ? Relief.assess(s).delivered : 0) : null
+  // Coastal weather station. Keep buildings off the instrument approach.
+  for (let i = 0; i < 7; i++) {
+    const z = 490 - i * 156,
+      x = 215 + 26 * Math.sin(i * 1.9),
+      d = depth(x, z)
+    if (d < 95 || d > 7600) continue
+    const roof = i % 3 === 0 ? 31 : 17
+    const face = (a, b) => pt(x + a, z, b)
+    polygon(night ? '#16203b' : '#537986', face(-38, 0), face(38, 0), face(38, roof), face(-38, roof))
+    polygon(
+      night ? '#7188af' : '#ede6cb',
+      face(-38, roof),
+      face(38, roof),
+      pt(x + 38, z + 60, roof),
+      pt(x - 38, z + 60, roof),
+    )
+    for (let j = -30; j <= 30; j += 12) {
+      line(
+        (power === null ? night : (i * 6 + (j + 30) / 12) % 12 < power) ? '#ffe1a2' : '#16364b',
+        ...face(j, roof - 7),
+        ...face(j + 7, roof - 7),
+        Math.max(1, (4 * H) / d),
+      )
+    }
+    if (i % 3 === 0) {
+      const cap = face(0, roof + 4)
+      c.beginPath()
+      c.arc(...cap, (18 * H) / d, Math.PI, 2 * Math.PI)
+      c.fillStyle = night ? '#9fc8ea' : '#fff5dd'
+      c.fill()
+      glow(c, ...face(0, roof + 24), clamp((8 * H) / d, 1, 5), '#ff5f26')
+    }
+  }
+  // Wind-bent palms and their shadows along the sheltered beach.
+  for (let i = 0; i < 38; i++) {
+    const z = 960 - 51 * i,
+      x = -227 + 52 * Math.sin(i * 3.8),
+      d = depth(x, z)
+    if (d < 64 || d > 5300) continue
+    const height = 19 + 7 * Math.sin(i * 1.4),
+      k = H / d
+    const base = pt(x, z),
+      crown = pt(x + 5, z, height)
+    line('#02233766', ...base, ...pt(x - 27, z - 33), Math.max(1, 7 * k))
+    line(night ? '#151f32' : '#65483a', ...base, ...crown, Math.max(0.6, 2 * k))
+    for (let j = 0; j < 6; j++) {
+      const angle = j * 1.047 + i + 0.08 * Math.sin(s.time * 2 + i)
+      const dx = 15 * Math.cos(angle),
+        lift = 8 * Math.sin(angle)
+      polygon(
+        night ? '#0a1c2c' : j % 2 ? '#164f42' : '#48995a',
+        crown,
+        pt(x + 5 + dx * 0.55, z, height + lift + 5),
+        pt(x + 5 + dx, z, height + lift - 4),
+      )
+    }
+  }
+  // Paired striped light towers with rotating amber lanterns.
+  for (const side of [-1, 1])
+    for (const z of [730, -650]) {
+      const x = side * 185,
+        d = depth(x, z)
+      if (d < 60) continue
+      for (let i = 0; i < 6; i++) {
+        const h = i * 12,
+          w = 14 - i
+        polygon(
+          i % 2 ? '#ec6941' : '#ffedcc',
+          pt(x - w, z, h),
+          pt(x + w, z, h),
+          pt(x + w - 1, z, h + 12),
+          pt(x - w + 1, z, h + 12),
+        )
+      }
+      const cap = pt(x, z, 75),
+        k = H / d
+      line('#20283b', ...pt(x - 16, z, 72), ...pt(x + 16, z, 72), Math.max(1, 5 * k))
+      glow(c, ...cap, clamp(k * 26, 2, 20) * (1 + 0.6 * Math.sin(s.time * 4 + side)), '#ffab34')
+      c.fillStyle = '#ffffcd'
+      c.fillRect(cap[0] - 6 * k, cap[1] - 8 * k, 12 * k, 9 * k)
+    }
+}
+</script>
+  <script>
+// Per-flight recording. Poses can be interpolated for display, but a pilot
+// always takes over from an exact simulation sample, never an invented state.
+function recorder(initial) {
+  const copy = (state) => ({ ...state, survey: state.survey.slice() })
+  const samples = [copy(initial)]
+  const continuous = [
+    'time',
+    'rain',
+    'wetTime',
+    'h',
+    'range',
+    'x',
+    'v',
+    'bank',
+    'pitch',
+    'stickX',
+    'stickY',
+    'rollInput',
+    'sink',
+    'heading',
+    'heat',
+    'fuel',
+    'wind',
+    'brake',
+  ]
+  let assisted = false
+  function find(time) {
+    let lo = 0,
+      hi = samples.length
+    while (lo + 1 < hi) {
+      const m = (lo + hi) >> 1
+      if (samples[m].time <= time) lo = m
+      else hi = m
+    }
+    return lo
+  }
+  function branch(time) {
+    let index = find(time)
+    if (samples[index].outcome) index = Math.max(0, index - 1)
+    samples.length = index + 1
+    assisted = true
+    return copy(samples[index])
+  }
+  function missed() {
+    return samples.at(-1).survey.findLast((g) => g.tracked && !g.points)
+  }
+  function retryGate() {
+    const event = missed()
+    if (!event) return null
+    const survey = samples.at(-1).survey
+    const previous = survey[survey.indexOf(event) - 1]
+    // Every crossing forces an exact sample. Start the new attempt there,
+    // before the old pilot started turning or committed to the wrong path.
+    const live = branch(previous?.time ?? samples[0].time)
+    live.tracking = true
+    live.detour = !!event.detour
+    samples[samples.length - 1] = copy(live)
+    return live
+  }
+  return {
+    missed,
+    retryGate,
+    get assisted() {
+      return assisted
+    },
+    get first() {
+      return samples[0].time
+    },
+    get last() {
+      return samples.at(-1).time
+    },
+    save(state) {
+      const prev = samples.at(-1)
+      if (state.time <= prev.time) return
+      if (
+        state.outcome ||
+        state.port !== prev.port ||
+        state.latched !== prev.latched ||
+        state.cooling !== prev.cooling ||
+        state.cleared !== prev.cleared ||
+        state.island !== prev.island ||
+        state.thrust !== prev.thrust ||
+        state.survey.length !== prev.survey.length ||
+        state.tracking !== prev.tracking ||
+        state.detour !== prev.detour ||
+        state.time - prev.time >= 0.1
+      )
+        samples.push(copy(state))
+    },
+    available(state) {
+      return state.time > samples[0].time + 0.3
+    },
+    rewind(state) {
+      if (state.manual && !state.cleared) {
+        const first = samples.find((p) => p.port === state.port)
+        return branch(first.time)
+      }
+      return branch(state.time - 30)
+    },
+    branch,
+    pose(time) {
+      const index = find(time),
+        a = samples[index],
+        b = samples[index + 1]
+      if (!b || time <= a.time) return copy(a)
+      const f = (time - a.time) / (b.time - a.time),
+        pose = copy(a)
+      for (const key of continuous) pose[key] = a[key] + f * (b[key] - a[key])
+      if (a.manual && !a.cleared && a.rendezvous === b.rendezvous) {
+        for (const key of ['px', 'py', 'pz', 'vx', 'vy', 'vz']) pose[key] = a[key] + f * (b[key] - a[key])
+      }
+      return pose
+    },
+    // Strip away unrelated state before retaining a previous training track.
+    weatherTrack() {
+      const points = []
+      for (const { time, x, range, rain } of samples) {
+        if (range <= 16000) points.push({ time, x, range, rain })
+      }
+      return points
+    },
+    events() {
+      const crossings = samples
+        .at(-1)
+        .survey.map((g) => ({ time: g.time, label: g.name, hit: g.points > 0 }))
+      const hottest = samples.reduce((a, b) => (b.heat > a.heat ? b : a))
+      if (hottest.heat > 10) crossings.push({ time: hottest.time, label: 'Peak heat', heat: true })
+      const last = samples.at(-1)
+      if (last.manual) {
+        for (let i = 1; i <= last.port; i++)
+          crossings.push({ time: samples.find((p) => p.port === i).time, label: 'Port ' + i, hit: true })
+        if (last.latched) crossings.push({ time: last.latched, label: 'ARC-3', hit: true })
+        if (!last.cleared) crossings.push({ time: last.time, label: 'Miss', hit: false })
+      }
+      // Only the final choice gets a marker, even after repeated toggles.
+      if (last.island) {
+        const choice = samples.findLastIndex((sample) => !sample.island) + 1
+        crossings.push({ time: samples[choice].time, label: 'Kestrel', hit: last.score > 0 })
+      }
+      if (last.h < 240) crossings.push({ time: last.time - 10, label: 'Final', hit: last.score > 0 })
+      return crossings.sort((a, b) => a.time - b.time)
+    },
+  }
+}
+if (typeof module !== 'undefined') module.exports = recorder
+</script>
+  <script>
+// All distances in the HUD refer to the predicted intercept, not the current
+// coordinates. Navigation is advisory; it never moves a control.
+const gold = '#ffcc72'
+function distance(n) {
+  n = Math.abs(n)
+  return n >= 1000 ? (n / 1000).toFixed(1) + ' KM' : Math.round(n) + ' M'
+}
+function surveyRing(gate, horizon, roll, prediction, inactive = false) {
+  const rx = gate.x - s.x,
+    rz = s.range - gate.range
+  const sn = Math.sin(s.heading),
+    cs = Math.cos(s.heading)
+  const depth = rx * sn + rz * cs
+  if (depth <= gate.radius * 0.72) return
+  const color = inactive ? '#f3fcff' : gate.extra ? '#e7abff' : gold
+  const rangeScale = (H * 0.94) / depth
+  const centerX = (rx * cs - rz * sn) * rangeScale
+  const centerY = H * (horizon - 0.5) + (s.h - gate.h) * rangeScale
+  const radius = Math.max(U * 0.018, gate.radius * rangeScale)
+  c.save()
+  c.translate(W / 2, H / 2)
+  c.rotate(roll)
+  c.translate(centerX, centerY)
+  c.globalAlpha = clamp((depth / gate.radius - 0.72) * 1.25, 0, 1)
+  if (inactive) {
+    c.globalAlpha *= 0.72
+    c.setLineDash([4, 5])
+    c.lineWidth = 1.7
+    c.strokeStyle = color
+    c.beginPath()
+    c.arc(0, 0, radius, 0, Math.PI * 2)
+    c.stroke()
+    c.restore()
+    return
+  }
+  c.shadowColor = gate.extra ? '#a63dff' : '#f97818'
+  c.shadowBlur = 10
+  // Receding rails terminate beyond the scoring plane. Their parallax
+  // separates an oblique crossing from a straight approach.
+  if (radius > 24) {
+    const length = gate.radius * 0.72
+    const farScale = (H * 0.94) / (depth + length * cs)
+    const farX = (rx * cs - (rz + length) * sn) * farScale - centerX
+    const farY = (s.h - gate.h) * (farScale - rangeScale)
+    const farR = gate.radius * farScale
+    c.save()
+    c.globalAlpha *= clamp((radius - 24) / 48, 0, 1)
+    c.shadowBlur = 0
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12,
+        x = Math.cos(a),
+        y = Math.sin(a)
+      const startX = x * radius,
+        startY = y * radius
+      const endX = farX + x * farR,
+        endY = farY + y * farR
+      line(color + '70', startX, startY, endX, endY, 1.4)
+      if (i % 3 === 0) {
+        const phase = (s.time * 0.85) % 1
+        const u = endX + (startX - endX) * phase,
+          v = endY + (startY - endY) * phase
+        glow(c, u, v, clamp(radius / 8, 4, 16), color)
+      }
+    }
+    c.restore()
+  }
+  c.strokeStyle = color
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6
+    c.lineWidth = clamp(radius * 0.04, 2, 6)
+    c.beginPath()
+    c.arc(0, 0, radius, a + 0.04, a + Math.PI / 6 - 0.04)
+    c.stroke()
+    if (i % 3 === 0) {
+      c.save()
+      c.rotate(a)
+      polygon('#fff8d8', [radius - 6, 0], [radius + 8, -5], [radius + 8, 5])
+      c.restore()
+    }
+  }
+  if (prediction && radius > 20) {
+    const error = Math.hypot(prediction.lateral, prediction.vertical)
+    const scale = radius / Math.max(gate.radius, error / 1.19)
+    const x = prediction.lateral * scale,
+      y = -prediction.vertical * scale
+    const tint = error < gate.radius ? mint : coral
+    c.shadowColor = '#061028'
+    line('#ffffff94', 0, 0, x, y, 1.2)
+    c.beginPath()
+    c.arc(x, y, 5, 0, Math.PI * 2)
+    c.fillStyle = tint
+    c.fill()
+    c.lineWidth = 1.5
+    c.strokeStyle = '#122e3f'
+    c.stroke()
+    c.strokeStyle = color
+  }
+  if (radius > 30) {
+    c.lineWidth = 1
+    c.beginPath()
+    c.arc(0, 0, radius * 0.86, 0, Math.PI * 2)
+    c.stroke()
+  }
+  c.restore()
+}
+function objective(d, fs, pad) {
+  const gate = Flight.nextGate(s)
+  const branch = s.tracking && Flight.fork(s)
+  const prev = s.survey.at(-1)
+  const flash = prev?.tracked && s.time - prev.time < 4
+  const x = pad,
+    y = Math.max(H * 0.18, fs * 7.7, 70)
+  let title,
+    detail,
+    tint = gold
+  if (flash) {
+    title = prev.name.toUpperCase() + (prev.points ? '  +' + prev.points : '  /  MISSED')
+    detail = prev.points ? 'LAND TO BANK  +' + s.bonus : 'J RETRY UNRANKED  ·  ' + distance(prev.miss)
+    tint = prev.points ? mint : coral
+  } else if (gate) {
+    if (gate.extra) tint = '#e7abff'
+    title = s.tracking ? 'G  /  EXIT SURVEY' : 'G  /  TRACK SURVEY'
+    detail =
+      gate.name.toUpperCase() +
+      '   +' +
+      (100 + s.chain * 50 + (gate.extra || 0)) +
+      '   ·   ' +
+      distance(s.range - gate.range)
+  } else if (s.island) {
+    title = 'KESTREL   /   +250'
+    detail = '±65 M   ·   ±900 M   ·   ' + (Flight.canDivert(s) ? 'OPEN' : 'LOCKED')
+  } else if (s.bonus > 0) {
+    title = 'SURVEY  +' + s.bonus
+    detail = 'LAND TO BANK'
+  } else if (log.assisted) {
+    title = 'REWIND'
+    detail = 'UNRANKED'
+  } else return
+  c.fillStyle = '#031120b8'
+  const countdown =
+    gate && s.tracking && !flash ? (s.range - gate.range) / (s.v * Math.cos(s.heading)) : Infinity
+  const imminent = countdown < 10
+  const height = fs * (4.65 + (branch ? 1.75 : 0) + (imminent ? 1.75 : 0))
+  c.fillRect(x - fs, y, fs * 20.5, height)
+  line(tint, x - fs, y, x - fs, y + height, 2)
+  if (branch) {
+    const option = d?.rescue
+      ? 'B  /  SAVE STREAK'
+      : s.detour
+        ? 'B  /  BACK TO STANDARD'
+        : s.night
+          ? 'B  /  WIDE TURN  +150'
+          : 'B  /  LOW PASS  +150'
+    label(option, x, y + fs * 5.35, fs * 0.92, d?.rescue ? mint : '#efc7ff', 'left')
+  }
+  if (imminent) {
+    const seconds = Math.ceil(countdown)
+    const miss = d && Math.hypot(d.target.lateral, d.target.vertical) > gate.radius
+    const status = !d ? 'CROSSING' : miss ? 'OUTSIDE' : 'INSIDE'
+    label(
+      status + '  /  ' + seconds + ' S',
+      x,
+      y + height - fs * 1.05,
+      fs,
+      !d ? 'white' : miss ? coral : mint,
+      'left',
+    )
+    line(tint, x - fs, y + height, x - fs + (fs * 20.5 * countdown) / 10, y + height, 2)
+  }
+  label(title, x, y + fs * 1.8, fs, tint, 'left')
+  label(detail, x, y + fs * 3.55, fs * 0.87, 'white', 'left')
+}
+function flightBar(d, fs) {
+  const { target, gate, warning, yaw, pitch } = d
+  const color = warning ? coral : gate ? gold : mint
+  const mid = W / 2,
+    bottom = H * (cam ? 0.75 : 0.909)
+  const width = Math.min(W * 0.96, fs * 42)
+  c.fillStyle = '#031226dc'
+  c.fillRect(mid - width / 2, bottom - fs * 2.48, width, fs * 5.5)
+  const correction = pitch > 0 ? 'S  PULL UP' : pitch < 0 ? 'W  NOSE DOWN' : ''
+  const direction = yaw > 0 ? 'E  RIGHT' : yaw < 0 ? 'Q  LEFT' : ''
+  const inside = gate
+    ? Math.hypot(target.lateral, target.vertical) <= gate.radius
+    : Math.abs(target.lateral) <= Flight.site(s).width && Math.abs(target.short) <= Flight.site(s).length
+  const steady = inside ? 'ON COURSE' : 'COAST'
+  const instruction =
+    cam && pointerPilot
+      ? handCue(d, deck.bankMode)
+      : warning || [correction, direction].filter(Boolean).join('    ·    ')
+  const cue = instruction || steady + '  ·  ' + (gate ? gate.name.toUpperCase() : Flight.site(s).name)
+  label(cue, mid, bottom - fs * 0.5, fs * 1.12, color)
+  const vertical = gate ? target.vertical : -target.short
+  const drift = target.lateral
+  const along = gate ? (vertical > 0 ? 'HIGH' : 'LOW') : vertical > 0 ? 'LONG' : 'SHORT'
+  const result =
+    distance(vertical) + ' ' + along + '   /   ' + distance(drift) + (drift > 0 ? ' RIGHT' : ' LEFT')
+  label(result, mid, bottom + fs * 1.22, fs, 'white')
+  // Signed lateral error relative to the current gate or strip width.
+  const span = gate ? gate.radius : Flight.site(s).width
+  const y = bottom + fs * 2.38,
+    unit = width * 0.09
+  line('#597282', mid - width * 0.43, y, mid + width * 0.43, y, 2)
+  line(mint, mid - unit, y, mid + unit, y, 3)
+  const marker = mid + unit * clamp(drift / span, -4.75, 4.75)
+  line(Math.abs(drift) > span ? coral : 'white', marker, y - 4, marker, y + 4, 4)
+}
+function forecast(d, fs) {
+  const x = W * 0.962,
+    y = Math.max(H * 0.18, fs * 7.7, 70),
+    p = d.landing
+  const danger = p.peak > 90 || p.speed < 105 || p.speed > 164
+  const tint = danger ? coral : mint
+  const heat = s.h > 9000
+  const value = heat ? Math.min(100, Math.round(p.peak)) + '%' : Math.round(p.speed) + ' M/S'
+  c.fillStyle = '#031120b8'
+  c.fillRect(x - fs * 15.5, y, fs * 16.5, fs * 4.65)
+  line(tint, x + fs, y, x + fs, y + fs * 4.65, 2)
+  label(
+    heat ? 'PEAK FORECAST' : p.speed < 105 && s.fuel <= 0 ? 'NO BOOST LEFT' : 'FINAL SPEED',
+    x,
+    y + fs * 1.72,
+    fs * 0.9,
+    'white',
+    'right',
+  )
+  label(value, x, y + fs * 3.66, fs * 1.36, tint, 'right')
+}
+
+// Raw instruments only. Glide is the current height expressed as trimmed
+// range above/below the target path. It excludes wind, pitch and future flare.
+function visualNav(fs, horizon, roll) {
+  const { ahead, lateral, short } = Flight.geometry(s)
+  const across = -lateral
+  const glide = -short
+  const vx = s.v * Math.sin(s.heading) + s.wind
+  const vz = s.v * Math.cos(s.heading)
+  const degrees = (a) => ((a * 180) / Math.PI).toFixed(1) + '°'
+  const signed = (n) => (n > 0 ? '+' : '') + Math.round(n)
+  const mid = W / 2,
+    y = H * (cam ? 0.745 : 0.91)
+  const width = Math.min(W * 0.95, fs * 44)
+  c.fillStyle = '#031226df'
+  c.fillRect(mid - width / 2, y - fs * 2.2, width, fs * 4.4)
+  label(
+    'TRACK ' +
+      degrees(Math.atan2(vx, vz)) +
+      '    /    BRG ' +
+      (ahead > 0 ? degrees(Math.atan2(across, ahead)) : 'PAST'),
+    mid,
+    y - fs * 0.45,
+    fs * 1.04,
+    mint,
+  )
+  label(
+    'GLIDE ' + signed(glide) + ' M    /    OFFSET ' + signed(-across) + ' M',
+    mid,
+    y + fs * 1.25,
+    fs,
+    'white',
+  )
+  // Ground-velocity vector in the same camera basis as the world rings.
+  const scale = (H * 0.94) / (s.v + s.wind * Math.sin(s.heading))
+  c.save()
+  c.translate(mid, H / 2)
+  c.rotate(roll)
+  c.translate(s.wind * Math.cos(s.heading) * scale, H * (horizon - 0.5) + s.sink * scale)
+  c.strokeStyle = mint
+  c.lineWidth = 2
+  c.beginPath()
+  c.arc(0, 0, 8, 0, 2 * Math.PI)
+  c.stroke()
+  for (const side of [-1, 1]) line(mint, side * 8, 0, side * 20, 0, 2)
+  line(mint, 0, -8, 0, -14, 2)
+  c.restore()
+}
+
+// The switch is also a pointer target in both cameras.
+function divertBox() {
+  const unit = Math.min(clamp(U * 0.019, 11, 18), W / 70)
+  return { x: W / 2 - 13 * unit, y: Math.max(H * 0.17, 70), w: 26 * unit, h: 5.6 * unit, unit }
+}
+function divertPanel(d) {
+  if (!Flight.canDivert(s)) return
+  const { x, y, w, h, unit: f } = divertBox()
+  const remaining = s.range - Flight.lockRange
+  const tight = d?.pullRange > 0
+  const bothShort = d?.pullRange > Flight.kestrel.range + Flight.kestrel.length
+  const tint = tight ? coral : s.island ? mint : gold
+  const km = (n) => (n / 1000).toFixed(1) + ' KM'
+  const short = d ? d.landing.short + Flight.site(s).range : s.range - route(s.h)
+  const other = short - Flight.kestrel.range
+  c.fillStyle = '#061323ed'
+  c.fillRect(x, y, w, h)
+  const mid = W / 2
+  label('I   /   ' + (s.island ? 'RETURN TO PELAGO' : 'DIVERT TO KESTREL'), mid, y + 1.44 * f, f, tint)
+  label(
+    bothShort
+      ? 'FULL PULL   /   BOTH SHORT'
+      : tight
+        ? 'FULL PULL   /   BAY ' + km(d.pullRange) + ' SHORT'
+        : s.relief
+          ? s.island
+            ? 'BAY  ·  428 S  ·  SINK ≤3.2'
+            : 'ISLE  ·  395 S  ·  SINK ≤2.5'
+          : s.island
+            ? 'PELAGO   ·   WIDE STRIP   ·   BEACON'
+            : '3.2 KM NEARER   ·   NARROW   ·   +250',
+    mid,
+    y + 2.98 * f,
+    0.86 * f,
+    tight ? coral : 'white',
+  )
+  const error = s.island ? short : other
+  label(
+    (d ? 'COAST ' : 'TRIM ') +
+      km(Math.abs(error)) +
+      (error > 0 ? ' SHORT' : ' LONG') +
+      '   /   LOCK IN ' +
+      km(remaining),
+    mid,
+    y + 4.65 * f,
+    0.77 * f,
+    remaining < 1800 ? coral : mint,
+  )
+  line(tint, x, y + h, x + w * clamp(remaining / (route(1300) + 2350 - Flight.lockRange), 0, 1), y + h, 3)
+}
+</script>
+  <script>
+// Replay never steps the model or calls the scoring panel. The result is kept
+// intact until the pilot explicitly starts a new run or takes control.
+const replay = (() => {
+  const ui = document.getElementById('playback'),
+    slider = document.getElementById('scrub')
+  const toggle = document.getElementById('toggleReplay')
+  const speed = document.getElementById('replaySpeed')
+  let elapsed = 0,
+    playing = false,
+    rate = 4,
+    finalState,
+    oldCam,
+    finalT
+  const stamp = (seconds) =>
+    Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0')
+  function play(active) {
+    playing = active
+    toggle.textContent = playing ? 'Pause' : 'Play'
+  }
+  function seek(value) {
+    elapsed = Flight.clamp(value, 0, log.last - log.first)
+    if (elapsed >= log.last - log.first) play(false)
+    s = log.pose(log.first + elapsed)
+    slider.value = elapsed
+    t = finalT - (finalState.time - s.time) * 0.5
+    $('clock').textContent = stamp(elapsed) + ' / ' + stamp(log.last - log.first)
+    const tooLate = log.last - log.first - elapsed < 1
+    $('takeover').disabled = tooLate
+    $('takeover').textContent = tooLate ? 'Seek earlier to take over' : 'T · Take over unranked'
+    $('telemetry').textContent =
+      s.manual && !s.cleared
+        ? s.rendezvous
+          ? 'ARC-3 / ' + (s.latched ? 'LATCHED' : Capsule.read(s).drift.toFixed(2) + ' M/S DRIFT')
+          : 'PORT ' + (s.port + 1) + '  ·  ' + s.vz.toFixed(1) + ' M/S  ·  FUEL ' + Math.floor(s.fuel) + '%'
+        : Math.round(s.h) +
+          ' M   ·   ' +
+          Math.round(s.v) +
+          ' M/S   ·   ' +
+          Math.round(s.heat) +
+          '% HEAT' +
+          (s.island ? '   ·   KESTREL' : '') +
+          (s.front ? '   ·   RAIN ' + s.wetTime.toFixed(1) + ' S' : '')
+  }
+  function begin() {
+    if (mode !== 'end') return
+    finalState = s
+    finalT = t
+    oldCam = cam
+    mode = 'replay'
+    $('menu').hidden = true
+    ui.hidden = false
+    ui.classList.toggle('inside', cam)
+    slider.max = log.last - log.first
+    $('moments').replaceChildren()
+    for (const event of log.events()) {
+      const button = document.createElement('button')
+      button.textContent = event.label
+      button.className = event.heat ? 'heat' : event.hit ? 'hit' : 'skip'
+      button.onclick = () => {
+        seek(event.time - log.first - 4)
+        play(true)
+      }
+      $('moments').append(button)
+    }
+    seek(0)
+    play(true)
+    toggle.focus()
+  }
+  function exit() {
+    ui.hidden = true
+    cam = oldCam
+    t = finalT
+    s = finalState
+    mode = 'end'
+    $('menu').hidden = false
+    $('watch').focus()
+  }
+  function takeOver() {
+    if ($('takeover').disabled) return
+    ui.hidden = true
+    s = log.branch(log.first + elapsed)
+    resumeBranch()
+  }
+  toggle.onclick = () => {
+    if (!playing && elapsed >= log.last - log.first) seek(0)
+    play(!playing)
+  }
+  slider.oninput = () => {
+    play(false)
+    seek(+slider.value)
+  }
+  speed.onclick = () => {
+    rate = rate === 1 ? 4 : rate === 4 ? 12 : 1
+    speed.textContent = rate + '×'
+  }
+  document.getElementById('takeover').onclick = takeOver
+  document.getElementById('endReplay').onclick = exit
+  document.getElementById('watch').onclick = begin
+  return {
+    begin,
+    review(time) {
+      if (mode !== 'end') return
+      begin()
+      seek(time - log.first)
+      play(false)
+    },
+    tick(seconds) {
+      if (playing) seek(elapsed + seconds * rate)
+    },
+    pause() {
+      play(false)
+    },
+    key(e) {
+      switch (e.code) {
+        case 'KeyR':
+          exit()
+          launch(true)
+          break
+        case 'KeyT':
+          takeOver()
+          break
+        case 'KeyC':
+          cam = !cam
+          ui.classList.toggle('inside', cam)
+          break
+        case 'KeyM':
+          toggleMute()
+          break
+        case 'Escape':
+          exit()
+          break
+        case 'Space':
+          toggle.click()
+          break
+        case 'ArrowLeft':
+          play(false)
+          seek(elapsed - 5)
+          break
+        case 'ArrowRight':
+          play(false)
+          seek(elapsed + 5)
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    },
+  }
+})()
+</script>
+  <script>
+// Generated in the browser. One shared output controls every source, including
+// already-scheduled notes. Effects run on audio time rather than frame rate.
+function soundscape(ctx) {
+  const out = ctx.createGain()
+  out.connect(ctx.destination)
+  const ambience = ctx.createGain()
+  ambience.gain.value = 0
+  ambience.connect(out)
+  const wind = ctx.createBiquadFilter()
+  wind.type = 'lowpass'
+  wind.Q.value = 0.65
+  wind.connect(ambience)
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate)
+  const data = buf.getChannelData(0)
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  const source = ctx.createBufferSource()
+  source.buffer = buf
+  source.loop = true
+  source.connect(wind)
+  source.start()
+  const motor = ctx.createOscillator()
+  motor.type = 'triangle'
+  motor.connect(ambience)
+  motor.start()
+  const pads = [0, 1, 2].map((i) => {
+    const osc = ctx.createOscillator(),
+      level = ctx.createGain()
+    osc.type = 'sine'
+    level.gain.value = 0.12
+    osc.detune.value = i * 3
+    osc.connect(level)
+    level.connect(ambience)
+    osc.start()
+    return osc
+  })
+  function tone(freq, end, delay, duration, level, pan = 0) {
+    const when = ctx.currentTime + delay
+    const osc = ctx.createOscillator(),
+      env = ctx.createGain(),
+      stereo = ctx.createStereoPanner()
+    stereo.pan.value = pan
+    osc.frequency.setValueAtTime(freq, when)
+    osc.frequency.exponentialRampToValueAtTime(end, when + duration)
+    env.gain.setValueAtTime(0.0001, when)
+    env.gain.exponentialRampToValueAtTime(level, when + 0.02)
+    env.gain.exponentialRampToValueAtTime(0.0001, when + duration)
+    osc.connect(env)
+    env.connect(stereo)
+    stereo.connect(out)
+    osc.start(when)
+    osc.stop(when + duration + 0.02)
+  }
+  function notes(list) {
+    list.forEach((hz, i) => tone(hz, hz, i * 0.132, 0.56, 0.064))
+  }
+  let boosting = false,
+    braking = false
+  let previous = '',
+    lastAlert = -10,
+    gear = false
+  const set = (param, value, time = 0.1) => param.setTargetAtTime(value, ctx.currentTime, time)
+  return {
+    notes,
+    click(pan) {
+      tone(580, 160, 0, 0.062, 0.052, pan)
+      tone(148, 72, 0.02, 0.095, 0.048, pan)
+    },
+    mute(on) {
+      set(out.gain, on ? 0 : 1, 0.01)
+    },
+    stop() {
+      set(ambience.gain, 0, 0.045)
+    },
+    actuators(boost, brake) {
+      if (boost !== boosting) tone(boost ? 63 : 117, boost ? 149 : 48, 0, 0.24, 0.075, -0.35)
+      if (brake !== braking) {
+        tone(brake ? 210 : 88, brake ? 86 : 160, 0, 0.14, 0.046, -0.62)
+        tone(95, 40, 0.11, 0.09, 0.05, 0.56)
+      }
+      boosting = boost
+      braking = brake
+    },
+    reset(state) {
+      boosting = false
+      braking = false
+      gear = state.h < 240
+      previous = ''
+      lastAlert = -10
+    },
+    crossing(event, index) {
+      if (!event.points) {
+        notes([293, 220])
+        return
+      }
+      const hz = [330, 392, 494, 587, 660][index]
+      if (event.detour) {
+        tone(hz * 2, hz * 3, 0.22, 0.6, 0.038, 0.75)
+        tone(hz * 3, hz * 4, 0.34, 0.7, 0.026, -0.75)
+      }
+      tone(85, 42, 0, 0.6, 0.11)
+      tone(hz, hz, 0, 0.72, 0.08, -0.55)
+      tone(hz * 1.5, hz * 1.5, 0.09, 0.64, 0.07, 0.55)
+      tone(hz * 2, hz * 2, 0.18, 0.8, 0.045)
+    },
+    landing(ok) {
+      tone(ok ? 112 : 164, 36, 0, ok ? 0.48 : 1, 0.16)
+      notes(ok ? [330, 415, 495, 660] : [185, 123])
+    },
+    alert(message) {
+      if (
+        message &&
+        previous !== message &&
+        (message.startsWith('FLARE') || ctx.currentTime - lastAlert > 2.25)
+      ) {
+        if (message.startsWith('FLARE')) notes([740, 988])
+        else if (message.includes('HEAT')) notes([630, 440, 630])
+        else notes([392, 330])
+        lastAlert = ctx.currentTime
+      }
+      previous = message
+    },
+    mix(s, boost, inside) {
+      const root = s.night ? 73.42 : 82.41
+      const chord =
+        s.h > 50000
+          ? [1, 1.5, 2.25]
+          : s.h > 9000
+            ? [0.75, 1.125, 1.5]
+            : s.h > 1000
+              ? [1, 1.25, 2]
+              : [1, 1.5, 2.5]
+      pads.forEach((o, i) => set(o.frequency, root * chord[i], 0.62))
+      if (s.manual && !s.cleared) {
+        const jets = Math.hypot(s.stickX, s.stickY)
+        set(motor.frequency, 40 + s.vz * 4, 0.12)
+        set(wind.frequency, 220 + jets * 960 + (s.drive !== 8 ? 460 : 0))
+        set(ambience.gain, 0.026 + jets * 0.035 + (s.drive !== 8 ? 0.025 : 0))
+        return
+      }
+      const pitch = 33 + Math.sqrt(s.v) * 0.68 + (boost ? 36 : 0) + s.brake * 7
+      set(motor.frequency, pitch, 0.085)
+      set(
+        wind.frequency,
+        (155 + s.rain * 1700 + s.heat * 24 + s.brake * 1450 + Math.abs(s.bank) * 450 + (boost ? 850 : 0)) *
+          (inside ? 0.58 : 1),
+      )
+      set(
+        ambience.gain,
+        (0.048 + s.rain * 0.043 + s.heat * 0.00085 + (boost ? 0.036 : 0) + s.brake * 0.035) *
+          (inside ? 0.82 : 1),
+      )
+      if (s.h < 240 && !gear) {
+        gear = true
+        tone(140, 46, 0, 0.23, 0.13, -0.42)
+        tone(124, 46, 0.22, 0.23, 0.12, 0.42)
+      }
+    },
+  }
+}
+</script>
+  <script>
+// All geometry is in CSS pixels, shared between the painted deck and input.
+// A pointer owns exactly one control until release, even outside its key.
+function deckLayout(w, h) {
+  const rect = (x, y, width, height) => ({ x: x * w, y: y * h, w: width * w, h: height * h })
+  const zones = {
+    brake: rect(0.221, 0.849, 0.059, 0.131),
+    boost: rect(0.286, 0.849, 0.059, 0.131),
+    stick: rect(0.653, 0.842, 0.126, 0.144),
+    axis: rect(0.354, 0.917, 0.07, 0.066),
+    guide: rect(0.428, 0.917, 0.07, 0.066),
+    survey: rect(0.502, 0.917, 0.07, 0.066),
+    fork: rect(0.576, 0.917, 0.07, 0.066),
+    view: rect(0.02, 0.746, 0.102, 0.066),
+    pause: rect(0.878, 0.746, 0.102, 0.066),
+  }
+  return zones
+}
+function flightControls() {
+  const held = new Map()
+  let bankMode = false
+  function zone(x, y, w, h, inside) {
+    if (!inside) return x >= w * 0.025 && x <= w * 0.185 && y >= h * 0.861 && y <= h * 0.94 ? 'view' : null
+    for (const [name, r] of Object.entries(deckLayout(w, h)))
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return name
+    if (y > h * 0.12 && y < h * 0.815) return 'stick'
+    return null
+  }
+  function owns(name) {
+    return [...held.values()].some((p) => p.name === name)
+  }
+  function press(id, name, x, y, w, h) {
+    if (!name || held.has(id) || owns(name)) return false
+    if (name === 'axis') {
+      if (owns('stick')) return false
+      bankMode = !bankMode
+    }
+    if (['stick', 'brake', 'boost'].includes(name)) {
+      const pad = name === 'stick' && y >= h * 0.842
+      held.set(id, {
+        name,
+        x,
+        y,
+        dx: 0,
+        dy: 0,
+        travel: pad ? Math.max(25, Math.min(h * 0.063, w * 0.055)) : Math.min(w, h) * 0.16,
+      })
+    }
+    return true
+  }
+  function move(id, x, y) {
+    const p = held.get(id)
+    if (p?.name !== 'stick') return
+    p.dx = x - p.x
+    p.dy = y - p.y
+  }
+  function sample(keys) {
+    const stick = [...held.values()].find((p) => p.name === 'stick')
+    function analog(v) {
+      if (!stick) return 0
+      const value = Math.max(0, Math.min(1, (Math.abs(v) - 3) / stick.travel))
+      return Math.sign(v) * value * (0.42 + 0.58 * value)
+    }
+    const axis = (pos, neg, amount) =>
+      keys.has(pos) || keys.has(neg) ? Number(keys.has(pos)) - Number(keys.has(neg)) : amount
+    const x = analog(stick?.dx),
+      y = analog(stick?.dy)
+    return {
+      pitch: axis('KeyS', 'KeyW', y),
+      bank: axis('KeyD', 'KeyA', bankMode ? x : 0),
+      yaw: axis('KeyE', 'KeyQ', bankMode ? 0 : x),
+      brake: keys.has('Space') || owns('brake'),
+      boost: keys.has('ShiftLeft') || keys.has('ShiftRight') || owns('boost'),
+    }
+  }
+  return {
+    zone,
+    press,
+    move,
+    sample,
+    owns,
+    release: (id) => held.delete(id),
+    clear: () => held.clear(),
+    get stick() {
+      return [...held.values()].find((p) => p.name === 'stick')
+    },
+    get bankMode() {
+      return bankMode
+    },
+  }
+}
+
+// Pointer captions describe the hand motion. The pitch axis is inverted
+// like a flight stick, so a pull-up calls for a downward drag.
+function handCue(d, bankMode) {
+  if (d.warning)
+    return d.warning
+      .replace('HOLD S', 'PULL DOWN')
+      .replace('SPACE TO BRAKE', 'HOLD BRAKE')
+      .replace('TAP SHIFT', 'TAP BOOST')
+      .replace('Q LEFT', 'LEFT')
+      .replace('E RIGHT', 'RIGHT')
+      .replace('ALIGN LEFT  ·  Q', 'DRAG LEFT')
+      .replace('ALIGN RIGHT  ·  E', 'DRAG RIGHT')
+  const vertical = d.pitch > 0 ? 'DOWN' : d.pitch < 0 ? 'UP' : ''
+  const side = d.yaw > 0 ? 'RIGHT' : d.yaw < 0 ? 'LEFT' : ''
+  if (!vertical && !side) return ''
+  return (bankMode && side ? 'BANK ' : 'DRAG ') + [vertical, side].filter(Boolean).join(' + ')
+}
+if (typeof module !== 'undefined') module.exports = { flightControls, deckLayout, handCue }
+</script>
+  <script>
+// Deliberately independent of the director. A visual flight can still
+// read the observed wind, local radar return and weighted rain exposure.
+function showWeather(s) {
+  return s.front && s.range < 36000 && s.range > Flight.squall.near - 900
+}
+function weatherScope(d, f) {
+  const x = W * 0.962,
+    y = Math.max(H * 0.18, f * 7.7, 70),
+    w = f * 16.5
+  const a = x + f - w,
+    mid = a + w * 0.5
+  const gap = Flight.gapX(s),
+    offset = s.x - gap
+  const dist = s.range - Flight.squall.far
+  const safe = s.wetTime <= Flight.dryLimit
+  const tint = s.rain > 0.35 ? coral : mint
+  const exiting = s.range <= Flight.squall.near
+  const field = s.night ? 'BAY' : 'ISLE'
+  const loc = (dx) => mid + clamp(dx / 2300, -1, 1) * w * 0.43
+  c.save()
+  c.fillStyle = '#031120e6'
+  c.fillRect(a, y, w, f * 9.5)
+  line(tint, x + f, y, x + f, y + f * 9.5, 2)
+  label(
+    exiting
+      ? 'FRONT CLEAR'
+      : dist > 0
+        ? 'FRONT  /  ' + distance(dist)
+        : 'EXIT  /  ' + distance(s.range - Flight.squall.near),
+    mid,
+    y + f * 1.5,
+    f,
+    tint,
+  )
+  const row = y + f * 2.22
+  for (let i = -12; i <= 12; i++) {
+    const strength = Flight.intensity(s, gap + i * 180, 8600)
+    c.fillStyle = strength > 0.68 ? '#ea7138' : strength > 0.1 ? '#edb960' : '#46e3cd'
+    c.fillRect(loc(i * 180) - w * 0.014, row, w * 0.026, f * 0.94)
+  }
+  const mark = loc(offset)
+  polygon(
+    'white',
+    [mark, row + f * 1.08],
+    [mark - f * 0.45, row + f * 1.79],
+    [mark + f * 0.45, row + f * 1.79],
+  )
+  const bearing = exiting
+    ? safe
+      ? 'CLEAR +180'
+      : 'NO BONUS'
+    : Math.abs(offset) <= Flight.squall.clear
+      ? dist > 0
+        ? 'ALIGNED'
+        : 'IN GAP'
+      : distance(offset) + (offset > 0 ? ' LEFT' : ' RIGHT')
+  label(field + '  /  ' + bearing, mid, y + f * 5.05, f * 0.89, 'white')
+  const exposure = (seconds) => (seconds > Flight.dryLimit && seconds < 4.05 ? '>4.0' : seconds.toFixed(1))
+  label('RAIN ' + exposure(s.wetTime) + ' / 4 S', mid, y + f * 6.36, f * 0.87, safe ? mint : coral)
+  if (d) {
+    const marginal = safe && !exiting && Math.abs(d.landing.wetTime - Flight.dryLimit) < 0.25
+    const risk = d.landing.wetTime > Flight.dryLimit
+    label(
+      marginal ? 'COAST  /  CLOSE' : 'COAST  ' + exposure(d.landing.wetTime) + ' S',
+      mid,
+      y + f * 7.68,
+      f * 0.85,
+      marginal ? gold : risk ? coral : mint,
+    )
+  } else label('GUST  ' + Math.round(Math.abs(s.wind)) + ' M/S', mid, y + f * 7.68, f * 0.85, 'white')
+  label(
+    d ? 'FINAL  ' + Math.round(d.landing.speed) + ' M/S' : 'VISUAL  /  WX',
+    mid,
+    y + f * 8.98,
+    f * 0.82,
+    d && (d.landing.speed < 105 || d.landing.speed > 164) ? coral : '#bdd3e9',
+  )
+  c.restore()
+}
+function rainGlass() {
+  c.save()
+  c.fillStyle = s.night ? '#7997c8' : '#8eb2cd'
+  c.globalAlpha = 0.29 * s.rain
+  c.fillRect(0, 0, W, H)
+  if (!lowMotion.matches) {
+    c.globalAlpha = 0.54 * s.rain
+    c.strokeStyle = s.night ? '#add8ff' : '#ecfaff'
+    c.lineWidth = 0.88
+    c.beginPath()
+    const ox = W * 0.5 - (H * s.wind) / s.v,
+      oy = H * 0.4
+    for (let i = 0; i < 290; i++) {
+      const a = i * 2.39996,
+        phase = (i * 0.723 + s.time * (1.3 + 0.07 * (i % 8))) % 1
+      const r = 0.08 + phase * phase,
+        dx = W * 0.83 * Math.cos(a),
+        dy = H * 0.82 * Math.sin(a)
+      c.moveTo(ox + r * dx, oy + r * dy)
+      c.lineTo(ox + r * 1.115 * dx, oy + r * 1.115 * dy)
+    }
+    c.stroke()
+    // Beads slide away from the nose along the curved windshield.
+    if (cam) {
+      for (let i = 1; i < 95; i++) {
+        const phase = (s.time * (0.4 + (i % 5) * 0.09) + i * 0.618) % 1
+        const a = i * 2.4
+        const r = 0.17 + ((i * 0.139) % 1) * 0.32 + phase * 0.21
+        const x = W * (0.5 + Math.cos(a) * r),
+          y = H * (0.45 + Math.sin(a) * r)
+        const size = H * 0.0016 * (1 + (i % 4) * 0.36)
+        c.globalAlpha = s.rain * Math.sin(phase * Math.PI) * 0.74
+        c.fillStyle = '#112a4da8'
+        c.beginPath()
+        c.ellipse(x, y, size * (1 + phase * 1.7), size, a, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = '#d9f7ff'
+        c.fillRect(x - size * 0.42, y - size * 0.75, size, size * 0.58)
+      }
+    }
+  }
+  c.restore()
+}
+
+// Distance to Pelago decreases monotonically, so traces line up across
+// retries even when two pilots fly the front at different speeds.
+function drawWeatherTrack(canvas, path, prior, state) {
+  const c = canvas.getContext('2d'),
+    w = canvas.width,
+    h = canvas.height
+  const band = Flight.squall,
+    gap = Flight.gapX(state)
+  const span = Math.max(1000, ...path.concat(prior || []).map((p) => Math.abs(p.x - gap)))
+  const x = (r) => 16 + ((w - 32) * (16000 - r)) / 17600
+  const y = (offset) => h * 0.43 + (h * 0.39 * offset) / span
+  const enter = x(band.far),
+    exit = x(band.near)
+  c.clearRect(0, 0, w, h)
+  c.fillStyle = '#273952'
+  c.fillRect(16, 0, w - 32, h * 0.86)
+  const gradient = c.createLinearGradient(0, 0, 0, h * 0.86)
+  for (let j = 0; j <= 40; j++) {
+    const strength = Flight.intensity(state, gap + ((j / 20 - 1) * span * 0.43) / 0.39, 8600)
+    gradient.addColorStop(j / 40, 'rgba(239,111,54,' + (0.12 + 0.55 * strength) + ')')
+  }
+  c.fillStyle = gradient
+  c.fillRect(enter, 0, exit - enter, h * 0.86)
+  c.fillStyle = '#156c67'
+  c.fillRect(enter, y(-band.clear), exit - enter, y(band.clear) - y(-band.clear))
+  c.strokeStyle = '#a9d4eb66'
+  c.lineWidth = 2
+  c.beginPath()
+  for (const station of [enter, exit]) {
+    c.moveTo(station, 0)
+    c.lineTo(station, h * 0.86)
+  }
+  c.moveTo(16, y(0))
+  c.lineTo(w - 16, y(0))
+  c.stroke()
+  const field = Flight.site(state)
+  c.fillStyle = '#ffcf79'
+  c.fillRect(
+    x(field.range + field.length),
+    y(field.x - gap) - 5,
+    x(field.range - field.length) - x(field.range + field.length),
+    10,
+  )
+  c.font = 'bold 19px monospace'
+  c.fillStyle = '#bce4ee'
+  for (const [r, name] of [
+    [16000, '16 KM'],
+    [band.far, 'ENTRY'],
+    [band.near, 'EXIT'],
+    [field.range, field.name],
+  ]) {
+    c.textAlign = r === 16000 ? 'left' : r === 0 ? 'right' : 'center'
+    c.fillText(name, x(r), h - 2)
+  }
+  function draw(points, old) {
+    c.lineWidth = old ? 4 : 6
+    c.strokeStyle = old ? '#ffdc9e' : '#eaffff'
+    c.setLineDash(old ? [10, 9] : [])
+    c.beginPath()
+    for (const p of points) c.lineTo(x(p.range), y(p.x - gap))
+    c.stroke()
+    c.setLineDash([])
+  }
+  if (prior) draw(prior, true)
+  draw(path, false)
+  const peak = path.reduce((a, b) => (b.rain > a.rain ? b : a))
+  for (const p of [peak, path.at(-1)]) {
+    if (p === peak && !peak.rain && p !== path.at(-1)) continue
+    c.fillStyle = p === path.at(-1) ? '#93ffef' : '#ff642e'
+    c.beginPath()
+    c.arc(x(p.range), y(p.x - gap), 8, 0, Math.PI * 2)
+    c.fill()
+    c.strokeStyle = '#071322'
+    c.lineWidth = 3
+    c.stroke()
+  }
+}
+</script>
+  <script>
+// Cargo is derived from the recorded flight, including after a takeover.
+// No separate mutable inventory or wall clock.
+const Relief = (() => {
+  const bay = { name: 'Pelago', deadline: 428, limit: 3.2, unit: 4, impact: 'shelters powered' }
+  const isle = { name: 'Kestrel', deadline: 395, limit: 2.5, unit: 6, impact: 'island homes powered' }
+  const heatLimit = 74
+  const target = (s) => ((s.survey.length < 4 ? s.relief === 'isle' : s.island) ? isle : bay)
+  function assess(s) {
+    const field = target(s)
+    const heat = Math.min(12, Math.ceil(Math.max(0, s.peak - heatLimit) / 4))
+    // Deadlines and grace intervals are whole seconds. Quantize to the simulation tick.
+    const elapsed = Math.round(s.time * 60) / 60
+    const late = Math.min(12 - heat, Math.ceil(Math.max(0, elapsed - field.deadline) / 4))
+    const shock = !!s.score && s.sink > field.limit
+    const intact = 12 - heat - late
+    const delivered = s.score && !shock ? intact : 0
+    return { field, elapsed, heat, late, shock, intact, delivered }
+  }
+  return { assess, heatLimit, bay, isle }
+})()
+if (typeof module !== 'undefined') module.exports = Relief
+
+function cargoInstrument(d, fs, pad) {
+  const { field, elapsed, intact, heat, late } = Relief.assess(s)
+  const remaining = field.deadline - elapsed
+  const f = Math.min(fs, W / 81)
+  const y = Math.max(H * 0.18, fs * 7.7, 70)
+  const width = f * 19
+  const predicted = Math.max(s.peak, d?.landing.peak || 0)
+  const final = s.h < 160
+  const risky = final ? s.sink > field.limit : predicted > Relief.heatLimit
+  c.fillStyle = '#031120dc'
+  c.fillRect(pad - f, y, width + f, 7 * f)
+  label(
+    field.name.toUpperCase() +
+      '  /  ' +
+      (remaining < 0 ? 'LATE ' : 'T−') +
+      Math.ceil(Math.abs(remaining)) +
+      ' S',
+    pad,
+    y + 1.5 * f,
+    f,
+    remaining < 0 ? coral : mint,
+    'left',
+  )
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = i < intact ? mint : i < 12 - heat ? gold : coral
+    c.fillRect(pad + (i * width) / 12, y + 2.15 * f, width / 12 - 2, f * 0.65)
+  }
+  // Neutral forecast ends at ground level, sometimes short of the strip.
+  // At entry allow for the glide correction, then use the remaining offset.
+  let forecast = 'PEAK ' + Math.ceil(s.peak) + '%'
+  let margin
+  if (d && !late) {
+    const glide = s.h > 2500 ? Math.min(6, s.h / 1600) : d.landing.short / Math.max(110, d.landing.speed)
+    const shortcut = field === Relief.isle && !s.island ? 31 : 0
+    margin = Math.round(remaining - d.landing.seconds - glide + shortcut)
+    forecast = '~' + Math.abs(margin) + 'S ' + (margin < 0 ? 'LATE' : 'EARLY')
+  }
+  label(
+    intact + '/12  ·  ' + (late ? 'LATE −' + late : forecast),
+    pad,
+    y + 4.32 * f,
+    f * 0.92,
+    margin < 0 || late ? gold : 'white',
+    'left',
+  )
+  const detail = final
+    ? 'SINK ≤ ' + field.limit + ' M/S'
+    : 'HEAT ' + (d ? 'EST ' + Math.ceil(predicted) + ' / ' : '≤ ') + Relief.heatLimit + '%'
+  label(detail, pad, y + 5.99 * f, f * 0.91, risky ? coral : gold, 'left')
+}
+function deliveryReport() {
+  const { field, elapsed, heat, late, shock, delivered } = Relief.assess(s)
+  $('record').textContent = log.assisted ? 'Rehearsal / Unranked' : 'Relief / Unranked'
+  $('tag').textContent =
+    field.name +
+    '  /  ' +
+    (!s.score
+      ? s.outcome
+      : shock
+        ? 'Impact damage'
+        : delivered === 12
+          ? 'Full delivery'
+          : delivered
+            ? 'Partial delivery'
+            : 'No usable cells')
+  $('title').textContent = delivered + ' / 12'
+  const tip = !s.score
+    ? Flight.debrief(s)
+    : shock
+      ? 'Flare with S below 16 m.'
+      : heat
+        ? 'Ease off boost or brake earlier.'
+        : late
+          ? 'Try a short boost at departure.'
+          : 'All cells online.'
+  $('desc').textContent =
+    (log.assisted ? 'Simulation · ' : '') + delivered * field.unit + ' ' + field.impact + '. ' + tip
+  $('result').textContent =
+    (heat ? 'Heat −' + heat : 'Heat OK') +
+    (late ? '  ·  Delay −' + late : '  ·  On time') +
+    '  ·  ' +
+    (shock
+      ? 'Impact −' + (12 - heat - late)
+      : !s.score
+        ? 'Cargo lost'
+        : 'Sink ' + s.sink.toFixed(2) + ' / ' + field.limit + ' m/s')
+  $('tip').textContent = 'R  Retry   ·   U  Dispatch   ·   F  Standard'
+  $('status').textContent =
+    Math.ceil(elapsed) + ' / ' + field.deadline + ' s  ·  Peak ' + Math.ceil(s.peak) + '%'
+  $('go').textContent = 'Retry relief ↗'
+  $('choices').hidden = true
+  $('practice').textContent = 'F · Standard'
+  $('grid').hidden = false
+  $('grid').style.setProperty('--supply', (delivered / 12) * 100 + '%')
+  $('grid').setAttribute('aria-label', delivered + ' of 12 power cells delivered')
+  $('retryDispatch').hidden = false
+}
+</script>
+  <script>
+// Local coordinates in metres, positive Y down. All mutable departure state
+// lives on the recorded pose so a takeover restores the same phase and inertia.
+const Departure = (() => {
+  const gates = [
+    { z: 56, orbit: 8, phase: -2.6, rate: 0.28, r: 5.8 },
+    { z: 116, orbit: 10, phase: 1.9, rate: -0.32, r: 5.1 },
+    { z: 180, orbit: 9, phase: 4.6, rate: 0.39, r: 4.5 },
+  ]
+  function begin(s) {
+    Object.assign(s, {
+      manual: true,
+      port: 0,
+      px: 0,
+      py: 0,
+      pz: 0,
+      vx: 0,
+      vy: 0,
+      vz: 8,
+      drive: 8,
+      precision: 0,
+      miss: 0,
+    })
+  }
+  function center(g, time) {
+    const angle = g.phase + time * g.rate
+    return { x: g.orbit * Math.cos(angle), y: g.orbit * Math.sin(angle), angle }
+  }
+  function lead(s) {
+    const g = gates[s.port],
+      distance = Math.max(0, g.z - s.pz)
+    // Integrate the same damped drive response as the fixed-step model.
+    // Bisect flight time assuming throttle held and lateral controls released.
+    const driftAt = (time, tau) => (tau - 1 / 60) * (1 - (1 - 1 / (60 * tau)) ** (time * 60))
+    let lo = 0,
+      hi = distance / 3.5
+    for (let i = 0; i < 15; i++) {
+      const t = (lo + hi) / 2
+      if (s.drive * t + (s.vz - s.drive) * driftAt(t, 0.42) < distance) lo = t
+      else hi = t
+    }
+    const eta = (lo + hi) / 2
+    const p = center(g, s.time + eta)
+    // Coasting thrusters damp velocity with a 0.55 s time constant.
+    const drift = driftAt(eta, 0.55)
+    const x = p.x - s.px - s.vx * drift,
+      y = p.y - s.py - s.vy * drift
+    return { x, y, eta, error: Math.hypot(x, y) }
+  }
+  function advance(s, k, dt) {
+    const g = gates[s.port]
+    const dx = k.bank || k.yaw || 0,
+      dy = k.pitch || 0
+    const boost = k.boost && !k.brake && s.fuel > 0,
+      brake = k.brake && s.fuel > 0
+    s.stickX = dx
+    s.stickY = dy
+    s.thrust = !!boost
+    s.time += dt
+    s.vx += ((dx * 6.8 - s.vx) * dt) / 0.55
+    s.vy += ((dy * 6.8 - s.vy) * dt) / 0.55
+    s.drive = boost ? 14 : brake ? 3.5 : 8
+    s.vz += ((s.drive - s.vz) * dt) / 0.42
+    s.fuel = Math.max(0, s.fuel - dt * (0.42 * Math.hypot(dx, dy) + (boost ? 1.6 : brake ? 0.85 : 0)))
+    s.px += s.vx * dt
+    s.py += s.vy * dt
+    s.pz += s.vz * dt
+    if (s.pz < g.z) return
+    const p = center(g, s.time)
+    const x = s.px - p.x,
+      y = s.py - p.y
+    s.miss = Math.hypot(x, y)
+    if (s.miss > g.r) {
+      s.outcome = 'Corridor missed'
+      return
+    }
+    s.precision += Math.round(100 * (1 - s.miss / g.r))
+    s.port++
+    if (s.port === gates.length) {
+      s.cleared = s.time
+      // Exit error carries into the downrange and lateral trim. A slow
+      // departure also lets the station drift past the ideal release point.
+      s.x += x * 440
+      s.heading = s.vx * 0.002
+      s.range += y * 420 + (s.time - 22.5) * 140
+      s.entryFuel = s.fuel
+    }
+  }
+  return { gates, begin, center, lead, advance }
+})()
+if (typeof module !== 'undefined') module.exports = Departure
+
+// Perspective projection from the flight deck. Alternating faces, inset
+// lamps and ribs give the pilot scale as the near plane crosses each hoop.
+function departureView() {
+  const { gates, center, lead } = Departure
+  const mid = W / 2,
+    cy = H * 0.48,
+    f = H * 0.88
+  const fs = clamp(U * 0.021, 11, 18)
+  const next = gates[s.port],
+    aim = lead(s)
+  c.save()
+  c.translate(mid, cy)
+  const at = (x, y, z) => {
+    const scale = f / Math.max(z - s.pz, 1)
+    return [(x - s.px) * scale, (y - s.py) * scale]
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6 + s.time * 0.04
+    const x = 22 * Math.cos(a),
+      y = 22 * Math.sin(a)
+    const start = Math.max(0, s.pz + 1)
+    // Tapered guide rails with two sunlit facets.
+    const edge = (r, z) => at(r * Math.cos(a), r * Math.sin(a), z)
+    polygon('#16243c', edge(21.7, start), edge(23.2, start), edge(23.2, 200), edge(21.7, 200))
+    polygon('#64768b', edge(22.8, start), edge(23.2, start), edge(23.2, 200), edge(22.8, 200))
+    line('#243855', ...at(x, y, start), ...at(x, y, 200), 3)
+    line('#9cb5d5', ...at(x, y, start), ...at(x, y, 200), 1)
+    for (let z = 196; z > start; z -= 12) {
+      const p = at(x, y, z)
+      if (Math.abs(p[0]) < mid && Math.abs(p[1]) < H * 0.58)
+        glow(c, ...p, clamp((f * 0.57) / (z - s.pz), 2, 10), '#66cfff')
+    }
+  }
+  for (let i = 2; i >= s.port; i--) {
+    const g = gates[i],
+      p = center(g, s.time)
+    const active = i === s.port,
+      tint = active ? mint : '#ffae5e'
+    const rim = (a, r) => at(r * Math.cos(a), r * Math.sin(a), g.z)
+    // Outer bearing and rotating carriage carry each off-axis aperture.
+    for (let j = 0; j < 48; j++) {
+      const a = p.angle + (j * Math.PI) / 24,
+        b = a + Math.PI / 24 - 0.003
+      polygon(j % 6 ? '#4c6076' : '#ff803a', rim(a, 20.4), rim(b, 20.4), rim(b, 22.4), rim(a, 22.4))
+      polygon('#152b42', rim(a, 20.9), rim(b, 20.9), rim(b, 21.9), rim(a, 21.9))
+      line('#afc2d4', ...rim(a, 20.4), ...rim(b, 20.4), 2)
+      if (j % 3 === 0) line(tint, ...rim(a + 0.025, 21.4), ...rim(b - 0.025, 21.4), 2)
+    }
+    for (const sign of [-1, 1]) {
+      const a = p.angle + sign * 0.22
+      const foot = rim(a, g.orbit + g.r + 0.35)
+      const end = rim(a + sign * 0.32, 21)
+      line('#152237', ...foot, ...end, 9)
+      line('#cbced1', ...foot, ...end, 4)
+      line('#95a7bd', ...foot, ...rim(a, 21), 3)
+    }
+    const point = (a, r, depth = 0) => at(p.x + r * Math.cos(a), p.y + r * Math.sin(a), g.z + depth)
+    for (let j = 0; j < 32; j++) {
+      const a = p.angle + (j * Math.PI) / 16,
+        b = a + Math.PI / 16 - 0.005
+      const r = g.r,
+        outer = r + (j % 8 === 0 ? 1.65 : 1.14)
+      polygon('#1a3049', point(a, r), point(a, r, 2), point(b, r, 2), point(b, r))
+      polygon(
+        j % 4 === 0 ? '#ff753c' : Math.sin(a) < 0 ? '#c4ced6' : '#7488a7',
+        point(a, r),
+        point(a, outer),
+        point(b, outer),
+        point(b, r),
+      )
+      polygon(
+        '#182945',
+        point(a + 0.023, r + 0.29),
+        point(a + 0.023, r + 0.82),
+        point(b - 0.023, r + 0.82),
+        point(b - 0.023, r + 0.29),
+      )
+      line(tint, ...point(a, r), ...point(b, r), active ? 3 : 1)
+      if (j % 2 === 0)
+        line(
+          tint,
+          ...point(a + 0.04, r + 0.55),
+          ...point(b - 0.04, r + 0.55),
+          clamp((f * 0.16) / Math.max(1, g.z - s.pz), 1, 9),
+        )
+    }
+  }
+  // The centre cross is the ship. The diamond includes coast drift, so
+  // centring it then releasing the keys is a valid intercept.
+  const k = Math.min(
+    H * 0.025,
+    (H * 0.285) / Math.max(1, Math.abs(aim.y)),
+    (W * 0.31) / Math.max(1, Math.abs(aim.x)),
+  )
+  const x = aim.x * k,
+    y = aim.y * k,
+    ok = aim.error <= next.r
+  const tint = ok ? mint : gold
+  if (!visual && mode !== 'end') {
+    c.shadowColor = '#021329'
+    c.shadowBlur = 5
+    line('#ffdc9399', 0, 0, x, y, 1.5)
+    c.setLineDash([4, 5])
+    c.strokeStyle = tint
+    c.lineWidth = 1.5
+    c.beginPath()
+    c.arc(x, y, next.r * k, 0, Math.PI * 2)
+    c.stroke()
+    c.setLineDash([])
+    for (const sign of [-1, 1]) {
+      line(tint, x - 10, y, x, y + sign * 10, 2)
+      line(tint, x + 10, y, x, y + sign * 10, 2)
+    }
+  }
+  for (const dir of [-1, 1]) {
+    line('white', dir * 5, 0, dir * 20, 0, 2)
+    line('white', 0, dir * 5, 0, dir * 15, 2)
+  }
+  c.restore()
+  if (mode !== 'flight') return
+  c.save()
+  c.fillStyle = '#051125e8'
+  c.fillRect(0, 0, W, fs * 5)
+  c.fillRect(0, H - fs * 5, W, fs * 5)
+  const pad = W * 0.04
+  label(
+    (s.research ? 'ARC-3  /  ' : 'MERIDIAN  /  ') + (s.port + 1) + ' OF 3',
+    pad,
+    fs * 2,
+    fs,
+    mint,
+    'left',
+  )
+  label('FUEL  ' + Math.ceil(s.fuel) + '%', W - pad, fs * 2, fs, 'white', 'right')
+  label(s.vz.toFixed(1) + ' M/S', W - pad, fs * 3.8, fs, mint, 'right')
+  label(
+    (s.drive > 8 ? 'BOOST' : s.drive < 8 ? 'BRAKE' : 'COAST') + '  ·  ' + Math.round(next.z - s.pz) + ' M',
+    pad,
+    fs * 3.8,
+    fs,
+    'white',
+    'left',
+  )
+  label(aim.eta.toFixed(1) + ' S', mid, fs * 2, fs * 1.25, tint)
+  label(
+    visual ? 'VISUAL' : (ok ? 'CLEAR' : 'OFFSET') + '  ' + aim.error.toFixed(1) + ' / ' + next.r + ' M',
+    mid,
+    fs * 3.85,
+    fs,
+    tint,
+  )
+  label(
+    visual
+      ? 'ALIGN THE CROSS WITH THE MOVING RING'
+      : ok
+        ? 'HOLD SPEED  ·  RELEASE WASD'
+        : 'FLY TOWARD THE DIAMOND',
+    mid,
+    H - fs * 3,
+    fs * 1.05,
+    tint,
+  )
+  label(
+    'W A S D   SLIDE     /     SHIFT   THRUST     /     SPACE   BRAKE',
+    mid,
+    H - fs * 1.25,
+    Math.min(fs * 0.93, W / 45),
+    'white',
+  )
+  c.restore()
+}
+</script>
+  <script>
+// ARC-3 remains on the research boom until the collar holds a stable match.
+// Position and velocity are relative to the shuttle at corridor exit.
+const Capsule = (() => {
+  const duration = 20,
+    hold = 1.25,
+    radius = 1.65,
+    maxDrift = 1.35
+  function begin(s) {
+    s.rendezvous = s.time
+    s.px = s.py = s.vx = s.vy = s.vz = 0
+    s.drive = 8
+    s.match = 0
+    s.closest = Infinity
+    s.cleared = 0
+  }
+  function read(s) {
+    const age = (s.latched || s.time) - s.rendezvous
+    const a = age * 0.68
+    const x = 6 + 2.9 * Math.sin(a) - s.px,
+      y = -3 + 2.2 * Math.cos(a) - s.py
+    const vx = 1.972 * Math.cos(a) - s.vx,
+      vy = -1.496 * Math.sin(a) - s.vy
+    const drift = Math.hypot(vx, vy),
+      distance = Math.hypot(x, y)
+    return { x, y, vx, vy, drift, distance, age, ready: distance <= radius && drift <= maxDrift }
+  }
+  function advance(s, k, dt) {
+    s.time += dt
+    if (s.latched) {
+      if (s.time - s.latched >= 2) {
+        s.cleared = s.time
+        s.entryFuel = s.fuel
+      }
+      return
+    }
+    const x = k.bank || k.yaw || 0,
+      y = k.pitch || 0
+    const boost = k.boost && !k.brake && s.fuel > 0
+    s.drive = k.brake ? 3.5 : boost ? 14 : 8
+    s.thrust = !!boost
+    s.stickX = x
+    s.stickY = y
+    const speed = k.brake ? 1.65 : boost ? 7 : 3.8
+    const response = dt / (k.brake ? 0.18 : 0.52)
+    s.vx += (speed * x - s.vx) * response
+    s.vy += (speed * y - s.vy) * response
+    s.px += s.vx * dt
+    s.py += s.vy * dt
+    s.fuel = Math.max(
+      0,
+      s.fuel - dt * (0.14 + Math.hypot(x, y) * (boost ? 2.1 : 0.62) + (k.brake ? 0.32 : 0)),
+    )
+    const m = read(s)
+    s.closest = Math.min(s.closest, m.distance)
+    s.match = m.ready ? s.match + dt : 0
+    if (s.match >= hold - 1e-8) {
+      s.latched = s.time
+      s.stickX = s.stickY = 0
+      s.thrust = false
+      s.drive = 8
+    } else if (m.age >= duration - 1e-8) s.outcome = 'Capture window closed'
+  }
+  return { begin, read, advance, duration, hold, radius, maxDrift }
+})()
+if (typeof module !== 'undefined') module.exports = Capsule
+
+// A faceted return canister with a gold foil belt, capture lugs and solar vanes.
+function arcModel(x, y, size, age, reel) {
+  const m = model(
+    c,
+    x,
+    y,
+    size,
+    0.27 * Math.sin(age * 0.68),
+    -0.26 + 0.17 * reel,
+    0.14 * Math.sin(age * 0.74),
+  )
+  const vertex = (i, r, z) => [Math.cos((i * Math.PI) / 8) * r, Math.sin((i * Math.PI) / 8) * r, z]
+  const belt = (back, front, r1, r2, tint) => {
+    for (let i = 0; i < 16; i++)
+      m.face(i % 4 === 0 ? 0x56657a : tint, [
+        vertex(i, r1, back),
+        vertex(i + 1, r1, back),
+        vertex(i + 1, r2, front),
+        vertex(i, r2, front),
+      ])
+  }
+  belt(1.1, 0.55, 0.9, 1.32, 0xd6e0eb)
+  belt(0.55, -0.45, 1.32, 1.32, 0xf4a640)
+  belt(-0.45, -1.15, 1.32, 0.97, 0xdde9f1)
+  belt(-1.15, -1.32, 0.97, 0.94, 0xff7137)
+  m.face(
+    0x30445b,
+    Array.from({ length: 16 }, (_, i) => vertex(i, 0.94, -1.32)),
+  )
+  belt(-1.33, -1.58, 0.65, 0.54, 0xe7eff2)
+  m.face(
+    '#062039',
+    Array.from({ length: 16 }, (_, i) => vertex(i, 0.54, -1.58)),
+  )
+  for (const side of [-1, 1]) {
+    m.box(1.75 * side, 0, 0, 1.1, 0.18, 0.25, 0xced8e4)
+    m.box(2.53 * side, 0, 0, 1.42, 1.65, 0.11, 0x92b0ce)
+    for (let j = 0; j < 3; j++)
+      for (let k = 0; k < 4; k++)
+        m.box(
+          side * (2.08 + j * 0.45),
+          -0.59 + k * 0.395,
+          -0.095,
+          0.4,
+          0.35,
+          0.09,
+          k % 2 ? 0x435bbf : 0x304c98,
+        )
+    m.box(0, 1.38 * side, 0, 0.32, 0.54, 0.28, 0xdce6eb)
+    const p = m.point([0, side * 1.65, 0])
+    glow(c, p[0], p[1], size * 0.52, '#ff6529')
+  }
+  m.draw()
+  const p = m.point([0, 0, -1.65])
+  glow(c, p[0], p[1], size * 0.44, s.latched ? mint : '#ce7aff')
+}
+function capsuleView() {
+  const m = Capsule.read(s),
+    mid = W / 2,
+    cy = H * 0.48,
+    f = clamp(U * 0.021, 11, 18)
+  const reel = s.latched ? clamp((s.time - s.latched) / 2, 0, 1) : 0
+  const scale = Math.min(
+    U * 0.044,
+    (W * 0.385) / Math.max(1, Math.abs(m.x)),
+    (H * 0.254) / Math.max(1, Math.abs(m.y)),
+  )
+  const x = mid + scale * m.x * (1 - reel),
+    y = cy + scale * m.y * (1 - reel) + H * 0.42 * reel ** 3
+  const tint = s.latched || m.ready ? mint : gold
+  c.save()
+  if (!s.latched) {
+    const anchor = x - U * 0.12 * Math.sin(m.age * 0.68)
+    line('#142b40', anchor, 0, x, y, 4)
+    line('#c1dcf5', anchor, 0, x, y, 1.6)
+    for (let i = 1; i < 10; i++) glow(c, anchor + ((x - anchor) * i) / 10, (y * i) / 10, 4, '#77cfff')
+  } else {
+    for (const side of [-1, 1]) {
+      line('#203043', mid + side * U * 0.32, H, x, y, 7)
+      line('#f4bf72', mid + side * U * 0.32, H, x, y, 2)
+    }
+  }
+  arcModel(x, y, U * (0.041 + 0.05 * reel * reel), m.age, reel)
+  c.shadowColor = '#020c24'
+  c.shadowBlur = 6
+  if (!s.latched) {
+    const ring = scale * Capsule.radius
+    c.strokeStyle = tint
+    c.lineWidth = 2
+    c.setLineDash([6, 5])
+    c.beginPath()
+    c.arc(x, y, ring, 0, 7)
+    c.stroke()
+    c.setLineDash([])
+    if (!visual) {
+      const dx = x + scale * m.vx * 0.5,
+        dy = y + scale * m.vy * 0.5
+      line('#ebdaff', x, y, dx, dy, 2)
+      for (const dir of [-1, 1]) {
+        line('#ebdaff', dx - 8, dy, dx, dy + dir * 8, 2)
+        line('#ebdaff', dx + 8, dy, dx, dy + dir * 8, 2)
+      }
+    }
+    for (const dir of [-1, 1]) {
+      line('white', mid + dir * 6, cy, mid + dir * 22, cy, 2)
+      line('white', mid, cy + dir * 6, mid, cy + dir * 22, 2)
+    }
+  }
+  c.restore()
+  if (mode !== 'flight') return
+  c.fillStyle = '#031128ee'
+  c.fillRect(0, 0, W, 5.4 * f)
+  c.fillRect(0, H - 5.8 * f, W, 5.8 * f)
+  const margin = W * 0.045
+  label('ARC-3 / RESEARCH', margin, 2 * f, f, '#ebc4ff', 'left')
+  label('FUEL ' + Math.floor(s.fuel) + '%', W - margin, 2 * f, f, mint, 'right')
+  label(
+    s.latched ? 'REELING IN' : Math.max(0, Capsule.duration - m.age).toFixed(1) + ' S',
+    mid,
+    2 * f,
+    f * 1.18,
+    tint,
+  )
+  label(
+    'RANGE ' + m.distance.toFixed(2) + ' / 1.65 M',
+    margin,
+    4 * f,
+    f,
+    m.distance <= Capsule.radius ? mint : gold,
+    'left',
+  )
+  label(
+    'DRIFT ' + m.drift.toFixed(2) + ' / 1.35 M/S',
+    W - margin,
+    4 * f,
+    f,
+    m.drift <= Capsule.maxDrift ? mint : gold,
+    'right',
+  )
+  const progress = clamp(s.match / Capsule.hold, 0, 1)
+  line('#395775', W * 0.32, H - f * 5, W * 0.68, H - f * 5, 4)
+  line(mint, W * 0.32, H - f * 5, W * (0.32 + 0.36 * progress), H - f * 5, 4)
+  label(
+    s.latched
+      ? 'LATCHED   /   KEEP PEAK HEAT ≤ ' + Flight.sampleLimit + '%'
+      : m.ready
+        ? 'MATCHED   /   HOLD FOR ' + (Capsule.hold - s.match).toFixed(1) + ' S'
+        : m.distance > Capsule.radius
+          ? 'CENTER THE CAPSULE ON THE CROSS'
+          : 'TOO FAST   /   HOLD SPACE TO DAMP DRIFT',
+    mid,
+    H - 3 * f,
+    f,
+    tint,
+  )
+  label(
+    'W A S D   SLIDE     /     SPACE   FINE CONTROL     /     SHIFT   BOOST',
+    mid,
+    H - f * 1.28,
+    Math.min(f * 0.91, W / 47),
+    'white',
+  )
+}
+function capsuleStrip() {
+  const unit = clamp(U * 0.02, 11, 18)
+  c.fillStyle = '#071528ed'
+  c.fillRect(W / 2 - unit * 16, H * 0.73 - unit * 1.5, unit * 32, unit * 2)
+  const lost = s.peak > Flight.sampleLimit
+  const detail = lost
+    ? 'SAMPLE LOST'
+    : 'PEAK ' +
+      Math.ceil(s.peak) +
+      '/' +
+      Flight.sampleLimit +
+      '%  ·  ' +
+      (s.cooling ? 'COOLING −3%/S' : s.fuel ? 'Z COOL −3%/S' : 'NO COOLANT')
+  label('ARC-3  /  ' + detail, W / 2, H * 0.73, unit, lost ? coral : s.cooling ? mint : '#e9bdff')
+}
+</script>
+  <script>
+'use strict'
+const $ = (id) => document.getElementById(id)
+const c = $('glass').getContext('2d')
+let sky
+try {
+  sky = planet($('world'))
+} catch (error) {
+  $('desc').textContent =
+    'Periapsis needs WebGL. Enable graphics acceleration in a desktop browser and reload.'
+  for (const id of [
+    'route',
+    'weather',
+    'survey',
+    'science',
+    'undock',
+    'dispatch',
+    'go',
+    'guide',
+    'practice',
+    'training',
+  ])
+    $(id).hidden = true
+  throw error
+}
+const { clamp, route, step, dt, start } = Flight
+const keys = new Set(),
+  mint = '#86fff0',
+  coral = '#ff8755'
+let s = start(),
+  mode = 'menu',
+  cam = false,
+  muted = false,
+  W,
+  H,
+  U,
+  t = 0,
+  carry = 0,
+  last = 0,
+  best = 0
+let night = false,
+  front = false,
+  log = recorder(s)
+let surveyLaunch = false,
+  visual = false
+function briefing() {
+  if (mode !== 'menu') return
+  if (front) {
+    $('desc').textContent =
+      (surveyLaunch ? 'Chase the survey rings. ' : '') +
+      'Cross the squall through the break over ' +
+      (night ? 'Pelago Bay' : 'Kestrel Atoll') +
+      '. Keep rain exposure at or below 4 seconds for +180.'
+    return
+  }
+  $('desc').textContent = surveyLaunch
+    ? night
+      ? 'Chase five rings in shifting winds. Press B at rings 2 and 4 to swing wide for Halo and Gale.'
+      : 'Survey five rings on the way to Pelago. Press B at rings 2 and 4 to dive for Cinder and Foam.'
+    : night
+      ? 'Fly through the aurora. Compensate for shifting crosswinds and land on the lights of Pelago Bay.'
+      : 'Undock from Meridian Station. Ride the atmosphere to the runway at Pelago Bay.'
+}
+const defaultTip = $('tip').textContent
+function toggleSurvey() {
+  surveyLaunch = !surveyLaunch
+  briefing()
+  $('survey').setAttribute('aria-pressed', String(surveyLaunch))
+  $('survey').textContent = surveyLaunch ? 'G · Survey on  ✓' : 'G · Survey +1,300'
+}
+$('survey').onclick = toggleSurvey
+let islandBest = 0
+function readBest(key, cached = 0) {
+  try {
+    const value = Number(localStorage[key])
+    if (Number.isSafeInteger(value)) return Math.max(cached, value)
+  } catch {}
+  return cached
+}
+function record() {
+  islandBest = readBest(Flight.recordKey(night, front, true))
+  best = readBest(Flight.recordKey(night, front, false))
+  $('record').textContent = best ? 'BEST  ' + best + ' PTS' : 'FLT 07   /   CIVIL TRANSPORT'
+}
+function changeRoute(weather = false) {
+  if (mode === 'flight') return
+  $('rewind').hidden = true
+  $('watch').hidden = true
+  $('otherField').hidden = true
+  $('retryGate').hidden = true
+  $('result').hidden = true
+  $('grid').hidden = $('retryDispatch').hidden = true
+  $('practiceChart').hidden = true
+  $('weatherChart').hidden = true
+  if (weather) front = !front
+  else night = !night
+  s = start(night, front)
+  mode = 'menu'
+  practice = false
+  $('weather').textContent = front ? 'Y · Squall on ✓' : 'Y · Squall off'
+  $('weather').setAttribute('aria-pressed', String(front))
+  $('route').textContent = front
+    ? night
+      ? '⇄   Aurora'
+      : '⇄   Dawn'
+    : night
+      ? '⇄   Aurora  /  Crosswinds'
+      : '⇄   Dawn  /  Calm winds'
+  $('choices').hidden = false
+  $('tag').textContent = night ? '02  /  Night descent' : '01  /  Orbital descent'
+  briefing()
+  $('title').textContent = 'PERIAPSIS'
+  $('tip').textContent = defaultTip
+  $('status').textContent = 'DOCKED  /  96 KM'
+  $('go').textContent = 'Launch flight  ↗'
+  $('practice').textContent = 'Landing drill'
+  record()
+}
+$('route').onclick = () => changeRoute()
+$('weather').onclick = () => changeRoute(true)
+record()
+function resize() {
+  W = innerWidth
+  H = innerHeight
+  U = Math.min(W / 1.42, H)
+  const ratio = Math.min(devicePixelRatio, 2, 2300 / W)
+  c.canvas.width = W * ratio
+  c.canvas.height = H * ratio
+  c.setTransform(ratio, 0, 0, ratio, 0, 0)
+  const resolution = Math.min(1, 1600 / W)
+  $('world').width = W * resolution
+  $('world').height = H * resolution
+}
+resize()
+addEventListener('resize', resize)
+let audio,
+  mix,
+  practice = false
+function chime(notes) {
+  if (!muted) mix?.notes(notes)
+}
+function toggleMute() {
+  muted = !muted
+  mix?.mute(muted)
+}
+function sound() {
+  if (!window.AudioContext) return
+  if (!audio) {
+    audio = new AudioContext()
+    mix = soundscape(audio)
+    mix.mute(muted)
+  }
+  audio.resume()
+}
+function panel(type) {
+  releaseDeck()
+  mode = type
+  $('grid').hidden = $('retryDispatch').hidden = true
+  $('practiceChart').hidden = true
+  $('weatherChart').hidden = true
+  $('menu').hidden = type === 'flight'
+  $('help').hidden = true
+  if (type === 'flight') return
+  mix?.stop()
+  $('choices').hidden = type === 'paused' || practice
+  const paused = type === 'paused',
+    ok = s.score > 0
+  const unranked = practice || log.assisted || !!s.relief || s.manual
+  const total = Flight.total(s)
+  const fieldName = s.island ? 'Kestrel Atoll' : 'Pelago Bay'
+  // Another local session may have landed while this flight was in progress.
+  const key = Flight.recordKey(s.night, s.front, s.island)
+  if (!unranked) {
+    if (s.island) islandBest = readBest(key, islandBest)
+    else best = readBest(key, best)
+  }
+  const previous = s.island ? islandBest : best
+  if (!unranked && ok && total > previous) {
+    if (s.island) islandBest = total
+    else best = total
+    try {
+      localStorage[key] = total
+    } catch {}
+  }
+  $('record').textContent = unranked
+    ? (practice ? 'DRILL' : 'REWIND') + ' / UNRANKED'
+    : (s.island ? islandBest : best)
+      ? (s.island ? 'KESTREL BEST  ' : 'BEST  ') + (s.island ? islandBest : best) + ' PTS'
+      : (night ? 'AURORA' : 'DAWN') + ' / FLT 07'
+  $('tag').textContent = paused
+    ? 'Flight suspended'
+    : ok
+      ? !unranked && total > previous
+        ? 'New record  /  ' + fieldName
+        : fieldName + '  /  Touchdown'
+      : fieldName + '  /  ' + s.outcome
+  $('title').textContent = paused ? 'PAUSED' : ok ? total + ' PTS' : 'RETRY'
+  $('desc').textContent = paused
+    ? 'Esc resumes. R restarts this run. F starts a full flight.'
+    : Flight.debrief(s)
+  $('result').hidden = paused
+  const delta = total - previous
+  const comparison =
+    previous && !unranked && ok ? '   ·   ' + (delta > 0 ? '+' : '') + delta + ' vs best' : ''
+  $('result').textContent = ok
+    ? 'Landing ' +
+      s.score +
+      '   ·   Survey +' +
+      s.bonus +
+      (s.island ? '   ·   Atoll +250' : '') +
+      comparison
+    : s.bonus
+      ? 'Survey +' + s.bonus + ' lost   ·   Land to bank'
+      : 'Peak heat ' + Math.round(s.peak) + '%   ·   Boost left ' + Math.round(s.fuel) + '%'
+  if (s.front) {
+    $('tag').textContent = 'Squall  /  ' + $('tag').textContent
+    if (!paused) {
+      $('result').textContent +=
+        '   ·   Rain ' +
+        (s.wetTime > 4 && s.wetTime < 4.05 ? '>4.0' : s.wetTime.toFixed(1)) +
+        ' s' +
+        (Flight.weatherBonus(s) ? '   ·   Clear +180' : '')
+    }
+  }
+  $('rewind').hidden = !log.available(s)
+  $('watch').hidden = paused
+  $('otherField').hidden = paused || !decisionSample()
+  $('otherField').textContent = 'Try ' + (s.island ? 'Pelago' : 'Kestrel') + ' · Unranked'
+  const miss = log.missed()
+  $('retryGate').hidden = !miss
+  if (miss) {
+    const from = s.survey[s.survey.indexOf(miss) - 1]?.name || 'Launch'
+    $('retryGate').textContent = 'J · Rewind ' + from + ' → ' + miss.name + ' · Unranked'
+    $('retryGate').title = 'Replaces the recording after ' + from + ' and keeps earlier points.'
+  }
+  $('tip').textContent = paused
+    ? defaultTip
+    : ok
+      ? Flight.nextTry(s)
+      : 'V   Replay   ·   T   Rewind unranked'
+  $('status').textContent = Math.round(s.v) + ' m/s   /   sink ' + s.sink.toFixed(1) + ' m/s'
+  $('go').textContent = paused ? 'Resume  ↗' : 'Fly again  ↗'
+  $('practice').textContent = practice ? 'Full flight' : 'Landing drill'
+  if (s.manual) {
+    $('record').textContent = (log.assisted ? 'Rewind' : 'Undock') + ' / Unranked'
+    $('status').textContent = 'Ports ' + s.port + '/3   ·   Precision ' + s.precision + '/300'
+    if (!paused && s.rendezvous && !s.cleared) {
+      $('tag').textContent = 'ARC-3 / Capture window closed'
+      $('desc').textContent =
+        s.closest <= Capsule.radius
+          ? 'You reached the collar. Hold Space and tap WASD to match drift for 1.25 s.'
+          : 'Steer the cross toward the capsule. Hold Space for fine adjustments.'
+      $('result').textContent = 'Closest ' + s.closest.toFixed(2) + ' m  ·  T  Retry capture'
+      $('tip').textContent = 'R  New departure   ·   V  Replay'
+    } else if (!paused && !s.cleared) {
+      const aim = Departure.lead(s)
+      const move =
+        Math.abs(aim.x) > Math.abs(aim.y)
+          ? aim.x > 0
+            ? 'D right'
+            : 'A left'
+          : aim.y > 0
+            ? 'S down'
+            : 'W up'
+      $('tag').textContent = 'Meridian  /  Gate ' + (s.port + 1) + ' missed'
+      $('desc').textContent =
+        'Outside by ' +
+        (s.miss - Departure.gates[s.port].r).toFixed(1) +
+        ' m. Try ' +
+        move +
+        ' earlier. Space slows your approach.'
+      $('result').textContent = 'T  Retry this gate   ·   R  New departure'
+      $('tip').textContent = 'F   Instant flight   ·   V   Replay'
+    } else if (!paused) {
+      $('result').textContent +=
+        '  ·  Exit ' + s.cleared.toFixed(1) + ' s  ·  ' + Math.floor(s.entryFuel) + '% fuel'
+    }
+  }
+  if (s.research && !paused && s.cleared) {
+    $('record').textContent = (log.assisted ? 'Rehearsal' : 'ARC-3') + ' / Unranked'
+    $('tag').textContent =
+      fieldName +
+      '  /  ' +
+      (!ok ? s.outcome : s.peak > Flight.sampleLimit ? 'Sample overheated' : 'Sample recovered')
+    $('result').textContent =
+      'Lock ' +
+      (s.latched - s.rendezvous).toFixed(1) +
+      ' s   ·   Peak ' +
+      Math.ceil(s.peak) +
+      ' / ' +
+      Flight.sampleLimit +
+      '%  ·  Landing ' +
+      s.score
+    if (ok)
+      $('desc').textContent =
+        s.peak > Flight.sampleLimit
+          ? 'The shuttle landed safely. Brake earlier to preserve the sample.'
+          : 'Aurora particles delivered to the surface lab. ' + Math.floor(s.fuel) + '% fuel remaining.'
+  }
+  if (s.relief) {
+    if (paused) $('record').textContent = 'Relief / Unranked'
+    else deliveryReport()
+  }
+  if (!paused && s.front && s.range <= 16000) trainer.weatherReport()
+  else if (!paused && s.lesson != null) trainer.report()
+}
+function launch(
+  retry = false,
+  drill = practice,
+  lesson = drill ? s.lesson : null,
+  mission = drill ? null : s.relief,
+  manual = !drill && !mission && s.manual,
+  research = manual && s.research,
+) {
+  sound()
+  if (mode !== 'paused' || retry) {
+    practice = drill
+    s = practice ? (lesson == null ? Flight.drill() : Flight.training(lesson)) : start(night, front)
+    if (!practice && mission) s.relief = mission
+    if (manual) Departure.begin(s)
+    if (research) s.research = true
+    s.tracking = !practice && !mission && surveyLaunch
+    carry = 0
+    log = recorder(s)
+    mix?.reset(s)
+    chime([330, 495, 660])
+  }
+  document.activeElement?.blur()
+  panel('flight')
+}
+function rewind() {
+  if (mode === 'menu' || !log.available(s)) return
+  s = log.rewind(s)
+  resumeBranch()
+}
+function resumeBranch() {
+  carry = 0
+  sound()
+  mix?.reset(s)
+  chime([660, 495, 330])
+  document.activeElement?.blur()
+  panel('flight')
+}
+function retryGate() {
+  if (!['end', 'paused', 'flight'].includes(mode)) return
+  const retry = log.retryGate()
+  if (!retry) return
+  s = retry
+  resumeBranch()
+}
+// Every gate crossing forces an exact recorder sample. Only offer the
+// comparison when the pilot actually survived to that decision point.
+function decisionSample() {
+  const crossing = s.survey[3]
+  if (!crossing) return null
+  const pose = log.pose(crossing.time)
+  return Flight.canDivert(pose) ? pose : null
+}
+$('otherField').onclick = () => {
+  if (mode !== 'end') return
+  const point = decisionSample()
+  if (!point) return
+  const island = !s.island
+  s = log.branch(point.time)
+  if (s.island !== island) Flight.divert(s)
+  resumeBranch()
+}
+$('retryGate').onclick = retryGate
+$('rewind').onclick = rewind
+$('practice').onclick = () =>
+  launch(true, mode === 'end' && s.relief ? false : !practice, null, null, false)
+$('retryDispatch').onclick = () => $('dispatch').click()
+$('go').onclick = () => launch()
+$('undock').onclick = () => launch(true, false, null, null, true, false)
+$('science').onclick = () => launch(true, false, null, null, true, true)
+$('dispatch').onclick = () => {
+  $('conditions').textContent =
+    (night ? 'Aurora' : 'Dawn') + (front ? '  /  Squall' : '  /  Clear') + '  ·  Unranked'
+  $('manifest').showModal()
+}
+$('cancelDispatch').onclick = () => $('manifest').close()
+for (const field of ['bay', 'isle'])
+  $(field).onclick = () => {
+    $('manifest').close()
+    launch(true, false, null, field)
+  }
+$('guide').onclick = () => {
+  $('menu').inert = true
+  $('help').hidden = false
+  $('help').scrollTop = 0
+  $('back').focus()
+}
+$('back').onclick = () => {
+  $('menu').inert = false
+  $('help').hidden = true
+  $('guide').focus()
+}
+const flightKeys = new Set([
+  'KeyS',
+  'KeyW',
+  'KeyA',
+  'KeyD',
+  'KeyQ',
+  'KeyE',
+  'ShiftLeft',
+  'ShiftRight',
+  'Space',
+])
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.code
+  if (mode === 'flight' && (flightKeys.has(k) || (k === 'KeyZ' && s.latched))) {
+    e.preventDefault()
+    pointerPilot = false
+    keys.add(k)
+    return
+  }
+  if (mode === 'replay') {
+    if (!e.repeat) replay.key(e)
+    return
+  }
+  if (e.repeat) return
+  if (!$('help').hidden) {
+    if (k === 'Escape') $('back').click()
+    return
+  }
+  if ($('manifest').open) {
+    if (k === 'Digit1' || k === 'Digit2') $(k === 'Digit1' ? 'bay' : 'isle').click()
+    return
+  }
+  if (k === 'KeyU' && !$('school').open && (mode === 'menu' || mode === 'end')) return $('dispatch').click()
+  if (trainer.key(k)) {
+    if (k === 'Escape') e.preventDefault()
+    return
+  }
+  if (k === 'KeyK' && (mode === 'menu' || mode === 'end')) return $('science').click()
+  if (k === 'KeyO' && (mode === 'menu' || mode === 'end')) return $('undock').click()
+  if (k === 'KeyV') {
+    replay.begin()
+    return
+  }
+  if (k === 'Escape') {
+    if (mode === 'flight') panel('paused')
+    else if (mode === 'paused') launch()
+    return
+  }
+  if (k === 'KeyY' && (mode === 'menu' || (mode === 'end' && !practice))) return changeRoute(true)
+  if (k === 'KeyN' && mode !== 'paused') {
+    changeRoute()
+    return
+  }
+  if (k === 'KeyP' || k === 'KeyF') {
+    launch(true, k === 'KeyP', null, null, false)
+    return
+  }
+  if (k === 'KeyJ') return retryGate()
+  if (k === 'KeyT') {
+    rewind()
+    return
+  }
+  if (k === 'KeyR') {
+    launch(true)
+    return
+  }
+  if (
+    k === 'Enter' &&
+    mode !== 'flight' &&
+    ![
+      'science',
+      'undock',
+      'dispatch',
+      'retryDispatch',
+      'guide',
+      'practice',
+      'route',
+      'rewind',
+      'watch',
+      'weather',
+      'survey',
+      'retryGate',
+      'otherField',
+      'reviewWeather',
+      'training',
+    ].includes(document.activeElement.id)
+  ) {
+    e.preventDefault()
+    launch()
+    return
+  }
+  if (k === 'KeyG' && (mode === 'menu' || (mode === 'end' && !practice))) toggleSurvey()
+  if (mode === 'flight') {
+    const action = {
+      KeyI: 'divert',
+      KeyG: 'survey',
+      KeyB: 'fork',
+      KeyH: 'guide',
+      KeyC: 'view',
+      KeyX: 'axis',
+    }[k]
+    if (action === 'view' || action === 'axis') pointerPilot = false
+    if (action === 'axis' && cam) deck.press(-1, 'axis', 0, 0, W, H)
+    else if (action) deckAction(action)
+  } else if (k === 'KeyC') cam = !cam
+  if (k === 'KeyM') toggleMute()
+})
+addEventListener('keyup', (e) => keys.delete(e.code))
+addEventListener('blur', () => {
+  keys.clear()
+  if (mode === 'replay') replay.pause()
+  if (mode === 'flight') panel('paused')
+})
+function polygon(color, ...pts) {
+  c.fillStyle = color
+  c.beginPath()
+  for (const [x, y] of pts) c.lineTo(x, y)
+  c.closePath()
+  c.fill()
+}
+function line(color, x, y, a, b, w = 1) {
+  c.beginPath()
+  c.moveTo(x, y)
+  c.lineTo(a, b)
+  c.lineWidth = w
+  c.strokeStyle = color
+  c.stroke()
+}
+function label(str, x, y, size = 14, color = 'white', align = 'center') {
+  c.fillStyle = color
+  c.textAlign = align
+  c.font = 'bold ' + size + 'px monospace'
+  c.fillText(str, x, y)
+}
+function runway(horizon, roll) {
+  if (s.h > 14000) return
+  c.save()
+  c.translate(W / 2, H / 2)
+  c.rotate(roll)
+  const sn = Math.sin(s.heading),
+    cs = Math.cos(s.heading)
+  function project(x, z, height = 0) {
+    const dx = x - s.x,
+      dz = z + s.range
+    const depth = dx * sn + dz * cs
+    return [
+      (H * 0.94 * (dx * cs - dz * sn)) / depth,
+      H * (horizon - 0.5 + (0.94 * (s.h + 3 - height)) / depth),
+    ]
+  }
+  function rect(x, z, w, d, col) {
+    // Clip each edge against the near plane before projection.
+    const edge = (a) => Math.max(z, (2 - (a - s.x) * sn) / cs - s.range)
+    if (Math.max(edge(x), edge(x + w)) >= z + d) return
+    polygon(col, project(x, edge(x)), project(x + w, edge(x + w)), project(x + w, z + d), project(x, z + d))
+  }
+  c.globalAlpha *= clamp((14000 - s.h) / 5500, 0, 1)
+  for (let i = 0; i < 15; i++) {
+    const z = -1840 - i * 95
+    rect(-6, z, 12, 22, '#ffae6b')
+    if (i % 4 === 0) rect(-68, z, 136, 9, '#fff9cf')
+  }
+  rect(-240, -1940, 480, 3880, s.night ? '#172441' : '#506368')
+  rect(-119, -1650, 238, 3300, '#273140')
+  for (let j = -1600; j < 1600; j += 100) {
+    rect(-3, j, 6, 53, '#f9f6dc')
+    for (const i of [-1, 1]) {
+      rect(i * 105, j, 2, 100, 'white')
+      rect(i * 112, j, 5, 9, '#5effee')
+      if (s.night && j + s.range > 120) {
+        const [x, y] = project(i * 112, j)
+        glow(c, x, y, clamp(15000 / (j + s.range), 1, 12), '#1fffff')
+      }
+      if (j % 500 === 0) rect(i * 65 - 9, j, 18, 70, 'white')
+    }
+  }
+  // Threshold stripes mark the near edge. The four lamps on
+  // the left read the same curved, trimmed path as the visual instruments.
+  for (const i of [-1, 1]) {
+    for (let n = 0; n < 7; n++) rect(i * (18 + n * 12) - 3, -1590, 6, 85, '#edf8ff')
+    rect(i * 40 - 9, -50, 18, 100, coral)
+  }
+  if (s.range > 300 && s.range < 8500 && Math.abs(s.x) < 2000) {
+    const error = (route(s.h) - s.range) / s.range
+    for (let i = 0; i < 4; i++) {
+      const px = -222 + i * 24
+      if ((px - s.x) * sn + s.range * cs < 80) continue
+      const [x, y] = project(px, 0)
+      const lit = error > (i - 1.5) * 0.075
+      const r = clamp(5500 / s.range, 1.5, 5)
+      glow(c, x, y, 3 * r, lit ? '#fff5bb' : '#ff1a00')
+      c.fillStyle = lit ? '#fffde2' : '#ff311b'
+      c.fillRect(x - r, y - r, 2 * r, 2 * r)
+    }
+  }
+  atoll(project, rect, sn, cs)
+  if (s.h < 550) {
+    // Three masts at the runway edge indicate the surface wind. Their
+    // tapered fabric hangs slack in calm air and streams downwind in gusts.
+    const wind = Flight.windAt(s, 0)
+    for (const z of [1270, 180, -1320]) {
+      const x = 189
+      const depth = (x - s.x) * sn + (z + s.range) * cs
+      if (depth < 55 || depth > 6100) continue
+      const k = (H * 0.94) / depth
+      const base = project(x, z),
+        pole = project(x, z, 27)
+      if (base[0] < -W * 0.62 || base[0] > W * 0.62) continue
+      line('#253650', ...base, ...pole, Math.max(1, k * 1.4))
+      line('#e6eeee', ...project(x, z, 12), ...pole, Math.max(1, k * 0.8))
+      glow(c, ...pole, clamp(k * 5, 2, 10), '#ff5515')
+      const extension = clamp(wind / 9, -1, 1)
+      function cloth(j, side) {
+        const u = j / 6,
+          sag = (1 - Math.abs(extension)) * (14 * u - 2 * u * u)
+        const ripple = Math.sin(s.time * 7 - 5 * u + z) * u * 1.2
+        return project(
+          x + extension * 25 * u + side * (1 - Math.abs(extension)) * (3 - u),
+          z,
+          24 - sag - 3 * u + ripple + side * Math.abs(extension) * (3 - 1.6 * u),
+        )
+      }
+      for (let i = 0; i < 6; i++)
+        polygon(i % 2 ? '#f4eddf' : '#ff642e', cloth(i, 1), cloth(i + 1, 1), cloth(i + 1, -1), cloth(i, -1))
+    }
+  }
+  c.restore()
+}
+function cockpit(d) {
+  canopy()
+  paintDeck()
+  instruments(d)
+}
+function hud(horizon, roll, boost, d) {
+  const fs = clamp(U * 0.019, 11, 18),
+    pad = W * 0.038,
+    mid = W / 2
+  mix?.alert(d?.warning || '')
+  const field = Flight.site(s),
+    forward = s.range - field.range,
+    offset = s.x - field.x
+  const beacon = s.island ? gold : mint
+  const depth = Math.max(1, forward * Math.cos(s.heading) - offset * Math.sin(s.heading))
+  const dx = ((-offset * Math.cos(s.heading) - forward * Math.sin(s.heading)) * H * 0.94) / depth
+  const dy = H * (horizon - 0.5 + ((s.h + 3) * 0.94) / depth)
+  const x = clamp(mid + dx * Math.cos(roll) - dy * Math.sin(roll), fs * 6, W - fs * 6)
+  const y = clamp(H * 0.5 + dy * Math.cos(roll) + dx * Math.sin(roll), H * 0.22, H * 0.7)
+  c.save()
+  c.shadowColor = '#011127'
+  c.shadowBlur = 5
+  c.shadowOffsetY = 1
+  c.fillStyle = '#031226ac'
+  c.fillRect(0, 0, W, fs * 4.9)
+  const metrics = [
+    ['ALT / M', Math.round(s.h)],
+    ['SPD M/S', Math.round(s.v)],
+    ['SINK M/S', s.sink.toFixed(1)],
+    ['HEAT', Math.round(s.heat) + '%'],
+    ['BOOST', Math.ceil(s.fuel) + '%'],
+  ]
+  metrics.forEach(([name, value], i) => {
+    const x = W * (0.1 + 0.2 * i),
+      color = (i === 3 && s.heat > 75) || (i === 2 && s.h < 60 && s.sink > 6) ? coral : mint
+    label(name, x, fs * 1.65, fs * 0.85, color)
+    label(value, x, fs * 3.65, fs * 1.64)
+    if (i === 3) line(color, x - W * 0.05, fs * 4.35, x - W * 0.05 + W * 0.001 * s.heat, fs * 4.35, 3)
+  })
+  c.translate(mid, H / 2)
+  c.rotate(roll)
+  for (const dir of [-1, 1]) {
+    line('#ffffff94', dir * U * 0.07, 0, dir * U * 0.16, 0, 1.5)
+    line('white', dir * U * 0.018, 0, dir * U * 0.048, 0, 2)
+  }
+  c.beginPath()
+  c.arc(0, 0, 6, 0, 7)
+  c.stroke()
+  c.restore()
+  c.save()
+  c.shadowColor = '#031322'
+  c.shadowBlur = 5
+  if (!(s.tracking && Flight.nextGate(s)) && forward > 120) {
+    const rad = 11
+    for (const i of [-1, 1]) for (const j of [-1, 1]) line(beacon, x + rad * i, y, x, y + rad * j, 2)
+    label(
+      (s.relief === 'isle' && s.survey.length < 4 ? 'VIA ' + field.name : field.name) +
+        '  ' +
+        (Math.hypot(forward, offset) / 1000).toFixed(1) +
+        ' KM',
+      x,
+      y - 20,
+      fs,
+      beacon,
+    )
+  }
+  const sideFont = Flight.canDivert(s) ? Math.min(fs, W / 78) : fs
+  if (s.relief) cargoInstrument(d, sideFont, pad)
+  else if (s.lesson != null) trainer.instruments(fs, pad)
+  else objective(d, sideFont, pad)
+  if (visual) visualNav(fs, horizon, roll)
+  else {
+    if (!showWeather(s)) forecast(d, sideFont)
+    flightBar(d, fs)
+  }
+  if (showWeather(s)) weatherScope(d, sideFont)
+  divertPanel(d)
+  if (s.h < 450 && !Flight.canDivert(s)) {
+    const safeHeading = Math.abs(s.heading) <= 0.14
+    const safeBank = Math.abs(s.bank) <= 0.23
+    label(
+      'HDG ' + (s.heading * 57.3).toFixed(1) + '°   ·   BANK ' + (s.bank * 57.3).toFixed(1) + '°',
+      mid,
+      Math.max(81, H * 0.198),
+      fs,
+      safeHeading && safeBank ? mint : coral,
+    )
+    if (s.h < 240)
+      label(
+        s.h <= 208 ? 'GEAR DOWN' : 'GEAR IN TRANSIT',
+        mid,
+        Math.max(95, H * 0.236),
+        fs * 0.85,
+        s.h <= 208 ? mint : gold,
+      )
+  }
+  if (s.front || s.night || s.lesson != null)
+    label(
+      'WIND  ' + (s.wind < 0 ? '← ' : '→ ') + Math.abs(s.wind).toFixed(1) + ' M/S',
+      mid,
+      Math.max(66, H * 0.15),
+      fs,
+      mint,
+    )
+  if (W > 750) {
+    label(
+      practice
+        ? s.lesson == null
+          ? 'DRILL / FINAL'
+          : Flight.courses[s.lesson].name.toUpperCase() + ' / PRACTICE'
+        : s.h > 70000
+          ? '01 / DEPARTURE'
+          : s.h > 18000
+            ? '02 / ENTRY'
+            : s.h > 1300
+              ? '03 / GLIDE'
+              : '04 / FINAL',
+      pad,
+      Math.max(66, H * 0.15),
+      fs,
+      'white',
+      'left',
+    )
+    label(
+      (log.assisted ? 'UNRANKED   ' : '') +
+        (muted ? 'MUTED   ' : '') +
+        (visual ? 'H / VISUAL   ' : 'H / GUIDE   ') +
+        (boost ? 'BOOST' : s.brake > 0.1 ? 'AIRBRAKE' : 'C / ' + (cam ? 'COCKPIT' : 'CHASE')),
+      W - pad,
+      Math.max(66, H * 0.15),
+      fs,
+      'white',
+      'right',
+    )
+  }
+  c.restore()
+}
+function render(boost) {
+  if (s.manual && !s.cleared) {
+    sky(s, 0, 0.54 - 0.17 * clamp((s.pz - 130) / 50, 0, 1))
+    c.clearRect(0, 0, W, H)
+    if (s.rendezvous) capsuleView()
+    else departureView()
+    return
+  }
+  const d = mode === 'flight' && !visual ? Flight.director(s) : null
+  const menu = mode === 'menu',
+    blend = menu ? 1 : Math.max(0, 1 - s.time / 5) ** 2
+  const stress =
+    cam && !menu && !lowMotion.matches
+      ? s.rain * 0.68 + s.heat / 100 + s.brake * 0.45 + Number(s.thrust) * 0.75
+      : 0
+  const roll = stress * 0.002 * Math.sin(s.time * 24) - s.bank * 0.55 - 0.12 * blend,
+    horizon =
+      stress * 0.0022 * Math.sin(s.time * 33) +
+      0.37 +
+      0.09 * blend +
+      0.11 * s.pitch +
+      0.09 * Math.exp(-s.h / 500)
+  sky(s, roll, horizon, t)
+  c.clearRect(0, 0, W, H)
+  c.save()
+  c.globalAlpha = 1 - s.rain * 0.78
+  coastline(horizon, roll)
+  runway(horizon, roll)
+  c.restore()
+  if (s.front && s.rain > 0) rainGlass()
+  if (!s.manual && s.time < 8)
+    station(c, W * 0.78 + s.time * W * 0.103, H * 0.21 - s.time * H * 0.023, U * 0.055, t)
+  const heat = clamp((s.heat - 20) / 60, 0, 1)
+  if (heat > 0) {
+    const g = c.createRadialGradient(W / 2, H * 0.49, 0, W / 2, H * 0.49, W * 0.6)
+    g.addColorStop(0, 'transparent')
+    g.addColorStop(1, 'rgba(255,63,7,' + heat + ')')
+    c.fillStyle = g
+    c.fillRect(0, 0, W, H)
+    for (let i = 0; i < 120; i++) {
+      const a = i * 117.1,
+        r = (i * 0.713 + t * 1.5) % 1
+      const dx = Math.sin(a) * W * 0.67,
+        dy = Math.cos(a) * H * 0.72
+      line(
+        'rgba(255,197,108,' + heat * r + ')',
+        W / 2 + dx * r,
+        H * 0.5 + dy * r,
+        W / 2 + dx * r * 1.14,
+        H * 0.5 + dy * r * 1.14,
+        1.4,
+      )
+    }
+  }
+
+  if ((mode === 'flight' || mode === 'replay') && s.tracking && Flight.nextGate(s)) {
+    const other = Flight.alternate(s)
+    if (other) surveyRing(other, horizon, roll, null, true)
+    surveyRing(Flight.nextGate(s), horizon, roll, d?.target)
+  }
+  if (mode !== 'end') plasma(heat)
+  if (!cam && mode !== 'end' && s.h < 23) {
+    // The shadow closes on the wheels as the shuttle flares.
+    c.save()
+    c.globalAlpha = clamp(1 - s.h / 23, 0, 1) * 0.59
+    c.translate(W * 0.5 - U * 0.002 * s.h, H * 0.638 + U * (0.055 + 0.012 * s.h))
+    c.scale(U * 0.034, U * 0.014)
+    polygon(
+      '#06101c',
+      [0, -4.4],
+      [1, -2],
+      [4.8, 2.5],
+      [1.4, 2.3],
+      [0, 3.1],
+      [-1.4, 2.3],
+      [-4.8, 2.5],
+      [-1, -2],
+    )
+    c.restore()
+  }
+  if (mode === 'end') {
+    const x = W * 0.77,
+      y = H * 0.68
+    if (s.score) {
+      c.fillStyle = '#07112bcc'
+      c.beginPath()
+      c.ellipse(x, y + U * 0.07, U * 0.185, U * 0.033, -0.04, 0, Math.PI * 2)
+      c.fill()
+    }
+    shuttle(c, x, y, U * 0.043, s.score ? { ...s, pitch: 0, bank: 0.14, brake: 0.65 } : s, t, 0.7, false)
+  } else if (cam && !menu) cockpit(d)
+  else
+    shuttle(
+      c,
+      W * (0.5 + 0.195 * blend),
+      H * (0.638 + 0.022 * blend) + Math.sin(t * 1.45) * U * 0.005,
+      U * (0.032 + 0.018 * blend),
+      s,
+      t,
+      blend,
+      boost,
+    )
+  if (mode === 'flight') {
+    hud(horizon, roll, boost, d)
+    if (s.latched && s.h > 9000) {
+      capsuleStrip()
+    } else if (s.cleared && s.time - s.cleared < 7) {
+      const unit = clamp(U * 0.02, 11, 18)
+      c.fillStyle = '#031225dc'
+      c.fillRect(W / 2 - unit * 12, H * 0.73 - unit * 1.5, unit * 24, unit * 2)
+      label(
+        'CLEAR  /  ' + s.precision + ' OF 300  ·  ' + Math.floor(s.entryFuel) + '% FUEL',
+        W / 2,
+        H * 0.73,
+        unit,
+        mint,
+      )
+    }
+    if (!cam) deckKey({ x: 0.025 * W, y: 0.861 * H, w: 0.16 * W, h: 0.079 * H }, 'C / COCKPIT')
+  }
+}
+function frame(now) {
+  if (mode !== 'flight' && mode !== 'replay' && now - last < (mode === 'menu' ? 33 : 180)) {
+    requestAnimationFrame(frame)
+    return
+  }
+  const elapsed = Math.min(0.1, (now - last) / 1000)
+  last = now
+  const input = deck.sample(keys)
+  if (s.latched) input.cool = keys.has('KeyZ')
+  if (mode === 'flight') {
+    const choosing = Flight.canDivert(s)
+    const passed = s.survey.length
+    const beforeRain = s.wetTime,
+      beforeRange = s.range
+    if (cam) mix?.actuators(input.boost && s.fuel > 0, input.brake)
+    const cells = s.relief && Relief.assess(s).intact
+    const safeSample = s.latched && s.peak <= Flight.sampleLimit
+    const port = s.port,
+      wasLatched = s.latched,
+      wasClear = s.cleared
+    carry += elapsed * ((s.manual && !s.cleared) || s.h < 80 ? 1 : 2)
+    while (carry >= dt && !s.outcome) {
+      if (s.manual && !s.cleared) {
+        if (s.rendezvous) Capsule.advance(s, input, dt)
+        else {
+          Departure.advance(s, input, dt)
+          if (s.research && s.cleared) Capsule.begin(s)
+        }
+      } else step(s, input)
+      log.save(s)
+      carry -= dt
+    }
+    if (safeSample && s.peak > Flight.sampleLimit) chime([494, 370, 247])
+    if (s.latched && !wasLatched) chime([660, 880, 1320])
+    if (s.rendezvous && !wasClear && s.cleared) chime([440, 659])
+    if (port !== s.port) chime(s.cleared ? [440, 659, 880] : [523, 784])
+    if (cells && Relief.assess(s).intact < cells && !s.outcome) chime([415, 311])
+    if (choosing && !Flight.canDivert(s) && !s.outcome) chime(s.island ? [523, 784, 1046] : [523, 659])
+    if (s.front && !s.outcome) {
+      if (beforeRain <= Flight.dryLimit && s.wetTime > Flight.dryLimit) chime([370, 247])
+      else if (
+        beforeRange > Flight.squall.near &&
+        s.range <= Flight.squall.near &&
+        s.wetTime <= Flight.dryLimit
+      )
+        chime([523, 659, 988])
+    }
+    const gate = s.survey.at(-1)
+    if (passed !== s.survey.length && gate.tracked) {
+      mix?.crossing(gate, s.survey.length - 1)
+    }
+    if (s.outcome) {
+      mix?.landing(s.score > 0)
+      panel('end')
+    }
+    if (!s.outcome) mix?.mix(s, input.boost && s.fuel > 0, cam)
+  }
+  if (mode === 'replay') replay.tick(elapsed)
+  if (mode === 'flight' || mode === 'menu') t += elapsed
+  render(input.boost && s.fuel > 0)
+  requestAnimationFrame(frame)
+}
+</script>
+  <script>
+// Keep all pointer coordinates on the fixed panel. Buffeting only moves the
+// outside view, so a turbulent approach cannot pull a switch away from a hand.
+const deck = flightControls()
+let pointerPilot = false
+const glass = $('glass')
+const lowMotion = matchMedia('(prefers-reduced-motion: reduce)')
+function releaseDeck() {
+  deck.clear()
+  glass.style.cursor = ''
+}
+function deckAction(name) {
+  if (name === 'divert' && Flight.divert(s)) chime(s.island ? [659, 988] : [988, 659])
+  if (name === 'pause') panel('paused')
+  if (name === 'view') {
+    releaseDeck()
+    cam = !cam
+  }
+  if (name === 'survey' && !s.relief && Flight.nextGate(s)) {
+    s.tracking = !s.tracking
+    s.detour = false
+    chime(s.tracking ? [440, 660] : [330])
+  }
+  if (name === 'fork' && s.tracking && Flight.fork(s)) {
+    s.detour = !s.detour
+    chime(s.detour ? [554, 830, 1108] : [660, 440])
+  }
+  if (name === 'guide') {
+    visual = !visual
+    chime(visual ? [440, 330] : [330, 440])
+  }
+}
+function available(name) {
+  if (name === 'survey') return !s.relief && !!Flight.nextGate(s)
+  if (name === 'fork') return s.tracking && !!Flight.fork(s)
+  if (name === 'boost') return s.fuel > 0
+  return !!name
+}
+let lastDivertTap = -Infinity
+function overDivert(e) {
+  const box = divertBox()
+  return (
+    Flight.canDivert(s) &&
+    e.clientX >= box.x &&
+    e.clientX <= box.x + box.w &&
+    e.clientY >= box.y &&
+    e.clientY <= box.y + box.h
+  )
+}
+glass.addEventListener('pointerdown', (e) => {
+  if ((s.manual && !s.cleared) || mode !== 'flight' || e.button !== 0) return
+  if (overDivert(e)) {
+    if (e.timeStamp - lastDivertTap < 280) return
+    lastDivertTap = e.timeStamp
+    e.preventDefault()
+    deckAction('divert')
+    return
+  }
+  const name = deck.zone(e.clientX, e.clientY, W, H, cam)
+  if (!available(name)) return
+  // Acquire capture before arming a held control. A cancelled pointer may
+  // already be inactive by the time the canvas handles its down event.
+  try {
+    glass.setPointerCapture(e.pointerId)
+  } catch {
+    return
+  }
+  if (!deck.press(e.pointerId, name, e.clientX, e.clientY, W, H)) return
+  e.preventDefault()
+  if (['stick', 'brake', 'boost', 'view', 'axis'].includes(name)) pointerPilot = true
+  if (name === 'stick') glass.style.cursor = 'grabbing'
+  else if (name !== 'pause') mix?.click((e.clientX / W) * 2 - 1)
+  deckAction(name)
+})
+glass.addEventListener('pointermove', (e) => {
+  if (mode !== 'flight' || (s.manual && !s.cleared)) return
+  if (!(e.buttons & 1) && e.pointerType === 'mouse') deck.release(e.pointerId)
+  deck.move(e.pointerId, e.clientX, e.clientY)
+  const name = deck.zone(e.clientX, e.clientY, W, H, cam)
+  glass.style.cursor = deck.stick
+    ? 'grabbing'
+    : overDivert(e)
+      ? 'pointer'
+      : !available(name)
+        ? ''
+        : name === 'stick'
+          ? 'grab'
+          : 'pointer'
+})
+for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  glass.addEventListener(kind, (e) => {
+    deck.release(e.pointerId)
+    glass.style.cursor = ''
+  })
+addEventListener('resize', releaseDeck)
+function panelFace(x, y, w, h, top, bottom, r = 4) {
+  const g = c.createLinearGradient(0, y, 0, y + h)
+  g.addColorStop(0, top)
+  g.addColorStop(1, bottom)
+  c.fillStyle = g
+  c.beginPath()
+  c.roundRect(x, y, w, h, r)
+  c.fill()
+}
+function deckKey(r, text, lit = false, disabled = false, tint = mint) {
+  const { x, y, w, h } = r
+  panelFace(x, y, w, h, '#010409', '#445267')
+  const base = y + (lit ? 4 : 2)
+  panelFace(x + 2, base, w - 4, h - 6, lit ? '#0b1823' : '#415062', '#101b29', 3)
+  line(
+    disabled ? '#394455' : lit ? tint : '#738394',
+    x + w * 0.23,
+    base + h * 0.16,
+    x + w * 0.77,
+    base + h * 0.16,
+    lit ? 3 : 1.2,
+  )
+  c.save()
+  if (lit) {
+    c.shadowColor = tint
+    c.shadowBlur = 8
+  }
+  label(
+    text,
+    x + w / 2,
+    base + h * 0.59,
+    clamp(Math.min(h * 0.32, w * 0.19), 8, 15),
+    disabled ? '#7990a5' : lit ? tint : '#e0e8f2',
+  )
+  c.restore()
+}
+function shifter(r, name, lit, tint, amount) {
+  const { x, y, w, h } = r
+  panelFace(x, y, w, h, '#02060b', '#293649')
+  const mid = x + w / 2
+  line('#020711', mid, y + h * 0.15, mid, y + h * 0.68, w * 0.24)
+  for (let j = 0; j <= 4; j++) {
+    const v = y + h * (0.14 + 0.125 * j)
+    for (const side of [-1, 1]) line('#748399', mid + side * w * 0.22, v, mid + side * w * 0.34, v, 1)
+  }
+  const top = y + h * (0.49 - 0.42 * amount)
+  panelFace(x + 3, top, w - 6, h * 0.29, lit ? tint : '#acbcd0', lit ? '#543629' : '#364559')
+  for (let i = 0; i < 3; i++)
+    line(
+      '#08101c9c',
+      x + w * 0.24,
+      top + h * (0.08 + 0.065 * i),
+      x + w * 0.76,
+      top + h * (0.08 + 0.065 * i),
+      1.4,
+    )
+  label(name, mid, y + h * 0.925, clamp(w * 0.15, 8, 14), tint)
+}
+function deckStick(r) {
+  const { x, y, w, h } = r
+  panelFace(x, y, w, h, '#02060c', '#344358', 8)
+  const mid = x + w * 0.5,
+    cy = y + h * 0.43
+  const rad = Math.min(w * 0.27, h * 0.36)
+  const key = clamp(w * 0.095, 8, 13)
+  c.save()
+  c.translate(mid, cy)
+  for (let i = 4; i >= 1; i--) {
+    c.beginPath()
+    c.arc(0, 0, (rad * i) / 4, 0, Math.PI * 2)
+    c.fillStyle = i % 2 ? '#182332' : '#0b111e'
+    c.fill()
+    c.strokeStyle = '#445160'
+    c.lineWidth = 1
+    c.stroke()
+  }
+  const dx = clamp(s.stickX + s.rollInput, -1, 1) * rad * 0.71,
+    dy = s.stickY * rad * 0.62
+  line('#04070e', 0, 2, dx, dy, rad * 0.68)
+  line('#616f82', 0, 0, dx, dy, rad * 0.38)
+  const rr = rad * 0.42
+  panelFace(dx - rr, dy - rr, 2 * rr, 2 * rr, '#99abc0', '#253343', rr * 0.65)
+  line(coral, dx - rr * 0.55, dy, dx + rr * 0.55, dy, 3)
+  c.restore()
+  label(mode === 'replay' ? 'STICK' : 'DRAG', mid, y + h * 0.94, key, deck.stick ? mint : 'white')
+}
+function paintDeck() {
+  const r = deckLayout(W, H),
+    f = clamp(U * 0.018, 9, 15)
+  const bezel = c.createLinearGradient(0, H * 0.8, 0, H)
+  bezel.addColorStop(0, '#546479')
+  bezel.addColorStop(0.22, '#172638')
+  bezel.addColorStop(1, '#050914')
+  c.fillStyle = bezel
+  c.fillRect(0, H * 0.82, W, H * 0.18)
+  panelFace(W * 0.35, H * 0.828, W * 0.3, H * 0.083, '#000511', '#0f2330')
+  const yaw = (s.heading * 180) / Math.PI
+  // The index stays fixed while the scale moves underneath. A mint
+  // diamond shows ground track relative to the orange nose index.
+  c.save()
+  c.beginPath()
+  c.rect(W * 0.35, H * 0.828, W * 0.3, H * 0.083)
+  c.clip()
+  for (let i = Math.floor(yaw) - 20; i <= Math.ceil(yaw) + 20; i++) {
+    const x = W * (0.5 + (i - yaw) * 0.008)
+    const major = i % 5 === 0
+    line(major ? mint : '#507485', x, H * 0.834, x, H * (major ? 0.851 : 0.843), major ? 1.5 : 1)
+    if (major) label(String((i + 360) % 360).padStart(3, '0'), x, H * 0.883, f, mint)
+  }
+  const track = Math.atan2(s.v * Math.sin(s.heading) + s.wind, s.v * Math.cos(s.heading))
+  const tx = W * (0.5 + (((track - s.heading) * 180) / Math.PI) * 0.008)
+  const ty = H * 0.845
+  polygon(mint, [tx, ty - 5], [tx + 5, ty], [tx, ty + 5], [tx - 5, ty])
+  polygon(coral, [W * 0.5 - 5, H * 0.908], [W * 0.5, H * 0.89], [W * 0.5 + 5, H * 0.908])
+  c.restore()
+  shifter(r.brake, 'BRAKE', s.brake > 0.1, coral, s.brake)
+  shifter(r.boost, s.fuel ? 'BOOST' : 'EMPTY', s.thrust, mint, Number(s.thrust))
+  deckStick(r.stick)
+  if (mode === 'replay') {
+    const captions = [
+      ['PITCH', s.stickY],
+      ['YAW', s.stickX],
+      ['ROLL', s.rollInput],
+    ]
+    captions.forEach(([name, v], i) => {
+      const x = W * (0.4 + 0.1 * i)
+      label(name, x, H * 0.945, f * 0.82, mint)
+      line('#536c7e', x - W * 0.042, H * 0.966, x + W * 0.042, H * 0.966, 3)
+      line(coral, x, H * 0.966, x + W * 0.042 * v, H * 0.966, 4)
+    })
+    return
+  }
+  deckKey(r.axis, deck.bankMode ? 'BANK' : 'YAW', deck.bankMode)
+  deckKey(r.guide, visual ? 'VISUAL' : 'GUIDE', !visual)
+  deckKey(r.survey, 'SURVEY', s.tracking && !s.island, !available('survey'), gold)
+  deckKey(r.fork, 'FORK', s.detour, !available('fork'), '#e7abff')
+  deckKey(r.view, 'CHASE')
+  deckKey(r.pause, 'PAUSE')
+  const p = deck.stick
+  if (p && p.y < H * 0.82) {
+    const x = p.x + clamp(p.dx, -p.travel, p.travel),
+      y = p.y + clamp(p.dy, -p.travel, p.travel)
+    c.save()
+    c.globalAlpha = 0.65
+    line(mint, p.x, p.y, x, y, 2)
+    for (const [a, b, r] of [
+      [p.x, p.y, 13],
+      [x, y, 7],
+    ]) {
+      c.beginPath()
+      c.arc(a, b, r, 0, Math.PI * 2)
+      c.strokeStyle = mint
+      c.stroke()
+    }
+    c.restore()
+  }
+}
+
+// Layered canopy spars, recessed fasteners and a narrow band of light from
+// the atmosphere. The middle of the windscreen stays clear for the runway.
+function canopy() {
+  const sun = s.night ? '#60ccff' : '#ffbc7a'
+  const rim = s.heat > 55 ? '#ff6739' : sun
+  for (const side of [-1, 1]) {
+    c.save()
+    c.translate(W / 2, H)
+    c.scale(side, 1)
+    const x = W * 0.331,
+      y = -H * 0.18,
+      dx = W * 0.19,
+      dy = -H * 0.64
+    const shade = c.createLinearGradient(x, 0, W * 0.5, 0)
+    shade.addColorStop(0, '#040811')
+    shade.addColorStop(0.7, '#0e1c2c')
+    shade.addColorStop(1, '#020711')
+    polygon(shade, [x, y], [x + dx, y + dy], [W * 0.55, 0], [x, 0])
+    c.save()
+    c.translate(x, y)
+    c.rotate(Math.atan2(dy, dx))
+    const len = Math.hypot(dx, dy)
+    const rib = U * 0.041
+    const metal = c.createLinearGradient(0, -rib * 0.5, 0, rib * 0.55)
+    for (const [v, color] of [
+      [0, rim],
+      [0.06, '#4e6177'],
+      [0.18, '#202e40'],
+      [0.32, '#0b111b'],
+      [0.5, '#384455'],
+      [0.63, '#141e2b'],
+      [1, '#030713'],
+    ])
+      metal.addColorStop(v, color)
+    c.fillStyle = metal
+    c.fillRect(0, -rib * 0.5, len, rib * 1.05)
+    for (let i = 1; i <= 5; i++) {
+      const at = (len * i) / 6
+      for (const [radius, tint] of [
+        [0.134, '#060b11'],
+        [0.077, '#607287'],
+      ]) {
+        c.beginPath()
+        c.arc(at, 0, rib * radius, 0, Math.PI * 2)
+        c.fillStyle = tint
+        c.fill()
+      }
+      line('#192633', at - 1.5, 1, at + 1.5, -1)
+    }
+    const reflection = c.createLinearGradient(0, -rib * 0.5, 0, -rib * 3.8)
+    reflection.addColorStop(0, rim + '21')
+    reflection.addColorStop(1, rim + '00')
+    c.fillStyle = reflection
+    c.fillRect(0, -rib * 3.8, len, rib * 3.3)
+    c.restore()
+    polygon('#121c29', [0, -H * 0.157], [W * 0.28, -H * 0.2], [W * 0.5, -H * 0.19], [W * 0.5, 0], [0, 0])
+    line('#8297a8', 0, -H * 0.157, W * 0.28, -H * 0.2, 2)
+    line(rim + '94', W * 0.28, -H * 0.2, W * 0.5, -H * 0.19, 1.5)
+    for (let i = 0; i < 8; i++) {
+      const vx = W * (0.305 + i * 0.013)
+      line('#050a10', vx, -H * 0.194 + i * H * 0.0006, vx + 4, -H * 0.181, 4)
+    }
+    c.restore()
+  }
+}
+</script>
+  <script>
+// Training history is local to the current page. Keep a compact trace per
+// exercise, never the live recorder or a reference to its simulation states.
+const trainer = (() => {
+  const history = new Map()
+  const chooser = $('school')
+  const chart = $('trace')
+  const variants = Flight.courses
+  const routeName = (l) => (l.night ? 'Aurora' : 'Dawn')
+  const meters = (x) => Math.round(x) + ' m'
+  const offset = (x) =>
+    Math.abs(x) < 0.5 ? 'Centered' : meters(Math.abs(x)) + (x < 0 ? ' left' : ' right')
+  function open() {
+    if (mode === 'flight' || mode === 'replay') return
+    $('courses').replaceChildren()
+    variants.forEach((l, id) => {
+      const button = document.createElement('button')
+      const title = document.createElement('strong')
+      title.textContent = id + 1 + '    ' + l.name
+      const info = document.createElement('span')
+      info.textContent = l.brief
+      const stats = document.createElement('small')
+      const prev = history.get(id)
+      stats.textContent =
+        routeName(l) +
+        '  /  ' +
+        (prev?.best ? 'Best ' + prev.best : (l.h || 280) + ' m') +
+        (prev?.clean ? '  ✓' : '')
+      button.append(stats, title, info)
+      button.onclick = () => begin(id)
+      $('courses').append(button)
+    })
+    chooser.showModal()
+  }
+  function begin(id) {
+    chooser.close()
+    launch(true, true, id)
+  }
+  $('training').onclick = open
+  $('leaveSchool').onclick = () => chooser.close()
+  function key(k) {
+    if (chooser.open) {
+      if (k === 'Escape') chooser.close()
+      if (/^Digit[1-6]$/.test(k)) begin(Number(k.at(-1)) - 1)
+      return true
+    }
+    if ((mode === 'menu' || mode === 'end') && /^Digit[56]$/.test(k)) {
+      begin(Number(k.at(-1)) - 1)
+      return true
+    }
+    if (k === 'KeyL' && mode !== 'flight') {
+      open()
+      return true
+    }
+    return false
+  }
+
+  function trace(path, prev) {
+    const ctx = chart.getContext('2d')
+    const w = chart.width,
+      h = chart.height
+    ctx.clearRect(0, 0, w, h)
+    const middle = h / 2
+    const extent = Math.max(300, ...path.map(Math.abs), ...(prev || []).map(Math.abs))
+    const y = (x) => middle + (x * (middle - 10)) / extent
+    ctx.fillStyle = '#71e8de22'
+    ctx.fillRect(0, y(-105), w, y(105) - y(-105))
+    ctx.strokeStyle = '#8baab8'
+    ctx.setLineDash([10, 8])
+    ctx.beginPath()
+    ctx.moveTo(0, middle)
+    ctx.lineTo(w, middle)
+    ctx.stroke()
+    ctx.setLineDash([])
+    function draw(points, color, width) {
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.beginPath()
+      points.forEach((p, i) => ctx.lineTo(10 + ((w - 20) * i) / (points.length - 1), y(p)))
+      ctx.stroke()
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.arc(w - 10, y(points.at(-1)), 7, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    if (prev) draw(prev, '#ffbd70', 3)
+    draw(path, mint, 5)
+  }
+  function report() {
+    const id = s.lesson,
+      l = variants[id],
+      prev = history.get(id)
+    const path = Array.from(
+      { length: 81 },
+      (_, i) => log.pose(log.first + ((log.last - log.first) * i) / 80).x,
+    )
+    const landed = s.outcome === 'Touchdown'
+    const clean = landed && Math.abs(s.x) <= 35 && Math.abs(s.range) <= 350 && s.sink <= 3
+    const best = Math.max(prev?.best || 0, log.assisted || !landed ? 0 : s.score)
+    const delta = prev ? Math.round(Math.abs(prev.offset) - Math.abs(s.x)) : 0
+    $('tag').textContent =
+      routeName(l) + '  /  ' + l.name + '  /  ' + (clean ? 'Precision landing' : s.outcome)
+    $('record').textContent = log.assisted
+      ? 'Rewind  /  Unranked'
+      : 'Practice  /  ' + (best ? 'Best ' + best : 'Unranked')
+    $('desc').textContent = landed
+      ? offset(s.x) +
+        ' · ' +
+        meters(Math.abs(s.range)) +
+        (s.range > 0 ? ' short' : ' long') +
+        ' · ' +
+        s.sink.toFixed(1) +
+        ' m/s down'
+      : Flight.debrief(s)
+    $('result').textContent = !landed
+      ? 'R · Repeat the same wind'
+      : clean
+        ? 'Precision targets met'
+        : Math.abs(s.x) > 35
+          ? 'Aim within 35 m of center · Tap ' + (s.x > 0 ? 'Q' : 'E') + ' earlier'
+          : Math.abs(s.range) > 350
+            ? 'Aim within 350 m · ' + (s.range > 0 ? 'Stretch with S' : 'Shorten with W')
+            : 'Target 3 m/s sink · Flare at 15 m'
+    $('practiceChart').hidden = false
+    $('compare').textContent = prev
+      ? 'vs prior  /  ' +
+        (delta === 0 ? 'same offset' : Math.abs(delta) + ' m ' + (delta > 0 ? 'closer' : 'wider'))
+      : 'Left ↑  /  Right ↓'
+    trace(path, prev?.path)
+    if (!log.assisted) history.set(id, { path, offset: s.x, best, clean: clean || !!prev?.clean })
+    $('tip').textContent = 'L  Lessons   ·   R  Retry   ·   F  Full flight'
+  }
+  function weatherReport() {
+    const course = variants[s.lesson]
+    const prev = history.get(s.lesson)
+    const path = log.weatherTrack()
+    if (!path.length) return
+    const gap = Flight.gapX(s)
+    const peak = path.reduce((a, b) => (b.rain > a.rain ? b : a))
+    const entry = path.find((p) => p.range <= Flight.squall.far)
+    const focus = entry || path[0]
+    const landed = s.outcome === 'Touchdown'
+    const clean = landed && s.wetTime <= Flight.dryLimit
+    $('weatherChart').hidden = false
+    $('reviewWeather').onclick = () => replay.review(Math.max(log.first, focus.time - 28))
+    // Inspect the closest recorded pose at a chosen distance. A takeover
+    // still goes through the normal assisted recorder branch.
+    const canvas = $('weatherTrace')
+    canvas.onclick = (e) => {
+      const box = canvas.getBoundingClientRect()
+      const pixel = ((e.clientX - box.left) * canvas.width) / box.width
+      const range = 16000 - ((pixel - 16) * 17600) / (canvas.width - 32)
+      const sample = path.reduce((a, b) => (Math.abs(b.range - range) < Math.abs(a.range - range) ? b : a))
+      replay.review(sample.time)
+    }
+    $('reviewWeather').textContent = entry ? 'Review entry ↗' : 'Review start ↗'
+    $('trackTitle').textContent = (s.night ? 'Bay' : 'Isle') + ' gap  ·  Left ↑  Right ↓'
+    $('trackKey').textContent =
+      (peak.rain > 0
+        ? 'Orange dot · Peak rain'
+        : s.range <= Flight.squall.near
+          ? 'Dry crossing'
+          : 'No rain yet') + '   /   Select track to review · T to take over'
+    $('weatherDelta').textContent = prev
+      ? 'Prior ' + prev.exposure.toFixed(1) + ' s  ·  dashed'
+      : 'Mint band  ·  ±400 m'
+    drawWeatherTrack(canvas, path, prev?.path, s)
+    if (!course) return
+    const best = Math.max(prev?.best || 0, !log.assisted && landed ? Flight.total(s) : 0)
+    $('tag').textContent =
+      routeName(course) + '  /  ' + course.name + '  /  ' + (clean ? 'Clear crossing' : s.outcome)
+    $('record').textContent = log.assisted
+      ? 'Rewind  /  Unranked'
+      : 'Practice  /  ' + (best ? 'Best ' + best : 'Unranked')
+    const miss = peak.x - gap
+    const advice = (miss > 0 ? 'Q left' : 'E right') + ' before entry.'
+    $('desc').textContent = !landed
+      ? Flight.debrief(s)
+      : clean
+        ? offset(s.x - Flight.site(s).x) + ' · ' + s.sink.toFixed(1) + ' m/s down'
+        : 'Peak rain ' + offset(miss) + ' of the gap center. Try ' + advice
+    $('result').textContent =
+      'Rain ' +
+      (s.wetTime > 4 && s.wetTime < 4.05 ? '>4.0' : s.wetTime.toFixed(1)) +
+      ' / 4 s   ·   ' +
+      (clean ? 'Clear +180' : landed ? 'Stay in the gap for +180' : 'Land to qualify')
+    $('tip').textContent = 'R  Retry   ·   5  Dawn   ·   6  Aurora   ·   F  Full flight'
+    if (!log.assisted)
+      history.set(s.lesson, { path, exposure: s.wetTime, best, clean: clean || !!prev?.clean })
+  }
+  function instruments(fs, pad) {
+    if (s.front) {
+      const y = Math.max(H * 0.18, fs * 7.7, 70)
+      c.fillStyle = '#031120cb'
+      c.fillRect(pad - fs, y, fs * 16, fs * 4.8)
+      label(Flight.site(s).name + '  /  DRILL', pad, y + fs * 1.8, fs, mint, 'left')
+      label(
+        s.wetTime > Flight.dryLimit
+          ? 'FINISH THE LANDING'
+          : s.range <= Flight.squall.near
+            ? 'LAND FOR +180'
+            : 'RAIN LIMIT  4 S',
+        pad,
+        y + fs * 3.6,
+        fs * 0.9,
+        'white',
+        'left',
+      )
+      return
+    }
+    const y = Math.max(H * 0.18, fs * 7.7)
+    const profile = s.lesson >= 2 && W > 710 && H > 440
+    const height = fs * (profile ? 11.8 : 5.8)
+    c.fillStyle = '#031120ca'
+    c.fillRect(pad - fs, y, fs * 18, height)
+    line(mint, pad - fs, y, pad - fs, y + height, 2)
+    label('RUNWAY WIND', pad, y + fs * 1.6, fs * 0.9, mint, 'left')
+    const value = Flight.windAt(s, 0)
+    label(
+      (value < 0 ? '← ' : value > 0 ? '→ ' : '') + Math.abs(value).toFixed(1) + ' M/S',
+      pad,
+      y + fs * 3.25,
+      fs * 1.15,
+      'white',
+      'left',
+    )
+    label(
+      offset(s.x).toUpperCase(),
+      pad,
+      y + fs * 4.95,
+      fs * 0.9,
+      Math.abs(s.x) <= 35 ? mint : gold,
+      'left',
+    )
+    if (!profile) return
+    // Each row is one layer on the descent. Left/right of the spine is
+    // wind direction. The horizontal cursor moves with actual altitude.
+    const x = pad + fs * 5.5,
+      top = y + fs * 6.1,
+      span = fs * 4.9
+    for (let i = 0; i <= 28; i++) {
+      const altitude = 280 - i * 10,
+        wind = Flight.windAt(s, altitude)
+      const row = top + (span * i) / 28
+      line(
+        altitude > s.h ? '#546577' : wind > 0 ? mint : gold,
+        x,
+        row,
+        x + wind * fs * 0.34,
+        row,
+        fs * 0.13,
+      )
+    }
+    line('#a9c8d5', x, top, x, top + span, 1)
+    const cursor = top + span * (1 - s.h / 280)
+    line('white', pad, cursor, x + fs * 5.3, cursor, 1.6)
+    label('280 M', pad + fs * 16, top + fs * 0.4, fs * 0.78, 'white', 'right')
+    label('0 M', pad + fs * 16, top + span, fs * 0.78, 'white', 'right')
+    const layer = s.lesson === 2 ? 130 : 95
+    label(
+      s.lesson === 2 ? 'GUST' : 'FLIP',
+      pad + fs * 16,
+      top + span * (1 - layer / 280),
+      fs * 0.78,
+      gold,
+      'right',
+    )
+  }
+  return { key, report, weatherReport, instruments }
+})()
+</script>
+  <script>
+    requestAnimationFrame(frame)
+  </script>
+</html>
